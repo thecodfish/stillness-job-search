@@ -4,7 +4,7 @@ Stillness helps you figure out what you want from your next job, turns that into
 
 ## Set it up
 
-You need a paid Claude plan (Pro, Max, Ultra, Team or Enterprise) and Claude Code. For open roles you also need a free Supabase account; Claude Code helps you make one, and you can sign up with your Claude login. Paste this into Claude Code:
+You need a paid Claude plan (Pro, Max, Ultra, Team or Enterprise) and either Claude Code or the Claude app, on a computer or a phone. For open roles you also need a free Supabase account and organization, connected to Claude; Claude walks you through it, and you can sign up with your Claude login. Paste this into Claude:
 
 ```
 Clone https://github.com/thecodfish/stillness-job-search and set up Stillness for me by following its SETUP.md. I may not have a Supabase account yet.
@@ -19,7 +19,7 @@ Claude creates the Stillness app as an artifact in your account, tells you where
 | `app/index.html` | The app. One artifact page: your wants and superpowers, your rubric, a board of companies with research, fit scores, open roles and the people you know there, and suggestions. Your data lives in the artifact's own database. |
 | `readers/` | Stillness's readers for Greenhouse, Lever, Ashby, Workday and about 45 other job boards, bundled as one Node command (`readers/dist/readers.mjs`) with no dependencies. |
 | `supabase/` | The readers as a Supabase Edge Function, plus a migration with a private `stillness` schema, the SQL functions the app calls and a pg_cron schedule (every five minutes). Fits the Free plan. |
-| `SETUP.md` | Instructions Claude Code follows to set all of this up, and to update it later. |
+| `SETUP.md` | Instructions Claude follows to set all of this up, and to update it later. |
 | `tests/` | Tests for the app and the readers. See `tests/README.md`. |
 | `docs/COMPARISON.md` | What this version does and doesn't do compared with the hosted Stillness. |
 
@@ -38,7 +38,7 @@ node readers/dist/readers.mjs boards.json > roles.json   # [{ "id", "name", "ats
 node readers/dist/readers.mjs --vendors
 ```
 
-To change a reader, edit `readers/src/ats/` and run `npm run build` in `readers/`. That rebuilds both the command and the Edge Function's copy; deploy it with `npx supabase functions deploy stillness-readers`.
+To change a reader, edit `readers/src/ats/` and run `npm run build` in `readers/`. That rebuilds both the command and the Edge Function's copy. Push the change to GitHub, then ask Claude to update Stillness by following SETUP.md. If you work in a fork, tell Claude to load the readers from your fork.
 
 ## License
 

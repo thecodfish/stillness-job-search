@@ -714,7 +714,7 @@ const SB={projectId:"",ok:false,err:"",summary:new Map(),live:new Map(),status:n
     if(c==="not_set_up")return"The job board readers aren't set up yet. See Your data.";
     if(c==="server_not_connected"||c==="needs_reauth")return"Your Supabase connector isn't connected. Connect it in Claude's settings, then reload.";
     if(c==="not_in_manifest"||c==="not_granted"||c==="blocked_by_policy")return"Stillness isn't allowed to use your Supabase connector in this view.";
-    if(c==="tool_error"){const m=String(e?.message||"");return /paused|inactive|not found/i.test(m)?"Your Supabase project looks paused. Restore it from the Supabase dashboard, then reload.":"Your Supabase project answered with an error. Check that SETUP.md was finished.";}
+    if(c==="tool_error"){const m=String(e?.message||"");return /paused|inactive|not found/i.test(m)?"Your Supabase project looks paused. Restore it from the Supabase dashboard, then reload.":"Your Supabase project answered with an error. Check that your Supabase connector is connected to the organization this project is in, and that SETUP.md was finished.";}
     return"Couldn't reach your Supabase project just now.";},
   scheduleSync(){if(!this.ok)return;clearTimeout(this.syncTimer);this.syncTimer=setTimeout(()=>this.sync().catch(()=>{}),2500);}
 };
@@ -1063,9 +1063,9 @@ $("importBtn").onclick=async()=>{
 };
 async function renderConnectors(){
   const st=SB.status,lines=[];
-  if(!SB.projectId)lines.push("Not set up yet. Ask Claude Code to follow SETUP.md in the stillness-job-search repository, then paste your Supabase project id here.");
+  if(!SB.projectId)lines.push("Not set up yet. Ask Claude to follow SETUP.md in the stillness-job-search repository, then paste your Supabase project id here.");
   else if(!SB.ok)lines.push(SB.err||"Not connected.");
-  else if(st){lines.push(st.lastRunAt?`Last run ${ago(st.lastRunAt)}. ${st.withRoles} of ${st.boards} companies have open roles${st.failing?`, and ${st.failing} job boards couldn't be read`:""}.`:"The readers haven't run yet.");
+  else if(st){lines.push(!st.lastRunAt?"Connected. The readers haven't run yet. They run every five minutes.":!st.boards?"Connected, and the readers are running. Add a company to see its open roles.":`Last run ${ago(st.lastRunAt)}. ${st.withRoles} of ${st.boards} companies have open roles${st.failing?`, and ${st.failing} job boards couldn't be read`:""}.`);
     if(!st.scheduled)lines.push("The readers' schedule is missing. Run the setup again.");}
   $("connStatus").innerHTML=lines.map(l=>`<p>${esc(l)}</p>`).join("")+
     `<label for="sbProject">Supabase project id</label><div class="row"><input id="sbProject" style="flex:1" value="${esc(SB.projectId)}" placeholder="For example: abcdefghijklmnopqrst"><button type="button" class="small" id="sbSave">Save</button>${SB.ok?`<button type="button" class="small" id="runReaders">Run the readers now</button>`:""}</div>`;
