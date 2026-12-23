@@ -40,6 +40,8 @@ node readers/dist/readers.mjs --vendors
 
 To change a reader, edit `readers/src/ats/` and run `npm run build` in `readers/`. That rebuilds both the command and the Edge Function's copy; deploy it with `npx supabase functions deploy stillness-readers`.
 
-## Credits
+## License
 
-The job board readers come from Stillness. Some were written from what career-ops documents about vendors' public endpoints; see `readers/THIRD_PARTY_NOTICES.md`.
+GNU Affero General Public License v3.0 (AGPL-3.0-only); the full text is in `LICENSE`. You can use, change and share this code. If you share a changed version, or let other people use it over a network, for example as a website, you have to make your version's source available under the same license.
+
+The job board readers come from Stillness. Some were written from what career-ops (MIT) documents about vendors' public endpoints; no career-ops code is included, and its notice is in `readers/THIRD_PARTY_NOTICES.md`.

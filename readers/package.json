@@ -1,6 +1,7 @@
 {
   "name": "stillness-readers",
   "private": true,
+  "license": "AGPL-3.0-only",
   "type": "module",
   "description": "Stillness's job board readers, bundled as one command. dist/readers.mjs is committed so nothing needs installing to run it.",
   "scripts": {
