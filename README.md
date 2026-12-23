@@ -25,8 +25,10 @@ Claude creates the Stillness app as an artifact in your account, tells you where
 
 ## How it works
 
-- **Claude, on your plan.** The page asks Claude to draft your lists from a brain dump, build your rubric, research each company with web search, score fit, score open roles and suggest companies. Claude asks you to allow this the first time. Each request uses your own Claude usage.
+- **Claude, on your plan.** The page asks Claude to draft your lists from a brain dump, suggest superpowers from the things you love, write up your domain expertise from your résumé, build your rubric, research each company with web search, score fit, score open roles and suggest companies. Claude asks you to allow this the first time. Each request uses your own Claude usage.
 - **Your data stays in your account.** It's stored in the artifact's database in your Claude account. The page has a backup you can copy and restore.
+- **Prompts you can change.** The prompts that suggest superpowers and domain expertise are starters. Change them in the app, under **Your data**, and updates keep your version. To change what new users start with, edit `STARTERS` in `app/index.html`.
+- **Your résumé.** Upload a PDF, Word or text file. The page reads it and sends the text to Claude on your plan. The text is saved only in the artifact.
 - **People you know.** Load the Connections.csv from your LinkedIn data export under **Your data**. The board, each company and each suggestion show who you know there, matched the same way as hosted Stillness. The file is read in the page and saved only in the artifact.
 - **Open roles.** A web page inside Claude can't load other websites, so the job board readers run in your own free Supabase project every five minutes. The app sends your company list there and reads roles back through your Supabase connector in Claude, so refreshing roles uses none of your Claude usage. Without Supabase, each company has a **Search the web** button instead.
 
