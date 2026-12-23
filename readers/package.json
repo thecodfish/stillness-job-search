@@ -1,0 +1,13 @@
+{
+  "name": "stillness-readers",
+  "private": true,
+  "type": "module",
+  "description": "Stillness's job board readers, bundled as one command. dist/readers.mjs is committed so nothing needs installing to run it.",
+  "scripts": {
+    "build": "esbuild src/cli.ts --bundle --platform=node --format=esm --target=node20 --outfile=dist/readers.mjs && esbuild src/edge.ts --bundle --platform=neutral --format=esm --target=es2022 --outfile=../supabase/functions/stillness-readers/readers.mjs",
+    "vendors": "node dist/readers.mjs --vendors"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
+  }
+}

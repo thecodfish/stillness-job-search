@@ -1,0 +1,1102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stillness</title>
+<meta name="claude:search" content="A personal job search workspace. You write down what you want and what you bring, Claude turns that into a fit rubric, and every company on your board gets researched and scored against it, with open roles pulled in. It looks like a calm kanban board with warm paper colours, a gold accent and serif headings, like a quiet notebook for a job search.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Spectral:wght@500;600&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f6f0e3,#0a1521);--raised:light-dark(#fbf8f1,#0e1a2b);--sunk:light-dark(#ede4cf,#142336);
+--ink:light-dark(#0e1a2b,#f6f0e3);--ink2:light-dark(#2a4159,#c5d1dd);--ink3:light-dark(#8a7a5a,#94a8bc);
+--line:light-dark(#ddd0b3,#2a4159);--line2:light-dark(#ede4cf,#1c2f44);
+--brand:#e89b3c;--brand-ink:#0a1521;--brand-strong:light-dark(#a26313,#efad4e);
+--pass-bg:light-dark(#d5e6d8,#234a32);--pass-fg:light-dark(#234a32,#d5e6d8);
+--soft-bg:light-dark(#e6efe4,#1d3a29);--soft-fg:light-dark(#3f6e51,#a9c9b1);
+--sfail-bg:light-dark(#fbe3b6,#4a3410);--sfail-fg:light-dark(#7a4a0c,#f6c87a);
+--hfail-bg:light-dark(#f5d4cf,#5e1612);--hfail-fg:light-dark(#5e1612,#f5d4cf);
+--want:#4e93b8;--power:#e8b84b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,-apple-system,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Spectral,Georgia,serif;font-weight:600;line-height:1.1;margin:0}
+h1{font-size:clamp(32px,5vw,46px)}h2{font-size:26px}h3{font-size:19px}
+a{color:var(--brand-strong)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--raised);cursor:pointer}
+button.primary{background:var(--brand);border-color:var(--brand);color:var(--brand-ink);font-weight:600}
+button.ghost{background:transparent;border-color:transparent}
+button.small{min-height:34px;padding:0 10px;font-size:14px}
+button:disabled{opacity:.5;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+input,select,textarea{font-size:16px;width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--raised)}
+textarea{min-height:110px;resize:vertical}
+label{display:block;font-size:14px;color:var(--ink2);margin:12px 0 4px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+header.top{background:var(--ink);color:var(--bg);}
+header.top .wrap{display:flex;align-items:center;gap:20px;min-height:64px;flex-wrap:wrap}
+header.top .mark{font-family:Spectral,serif;font-size:24px;font-weight:600;letter-spacing:.01em}
+header.top .mark span{color:var(--brand)}
+nav.tabs{display:flex;gap:4px;flex-wrap:wrap}
+nav.tabs a{color:inherit;text-decoration:none;padding:10px 14px;border-radius:10px;opacity:.8}
+nav.tabs a[aria-current=page]{background:color-mix(in oklab,var(--brand) 28%,transparent);opacity:1}
+.banner{background:var(--sunk);border-bottom:1px solid var(--line);font-size:14px}
+.banner .wrap{padding-block:8px}
+.hero{padding:28px 0 8px}
+.hero p{color:var(--ink2);max-width:66ch}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.addbar{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,2fr) auto;gap:10px;margin:18px 0}
+@media(max-width:700px){.addbar{grid-template-columns:minmax(0,1fr)}}
+.board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(250px,1fr);gap:14px;overflow-x:auto;padding-bottom:24px;scroll-snap-type:x proximity}
+.col{background:var(--sunk);border-radius:14px;padding:12px;min-height:200px;scroll-snap-align:start}
+.col h3{font-size:16px;font-family:Geist,sans-serif;font-weight:600;display:flex;justify-content:space-between;margin:2px 4px 10px}
+.col h3 small{color:var(--ink3);font-weight:500}
+.card{background:var(--raised);border:1px solid var(--line2);border-radius:12px;padding:12px;margin-bottom:10px;cursor:pointer;text-align:left;width:100%;display:block;min-height:0}
+.card:hover{border-color:var(--brand)}
+.card .name{font-weight:600}
+.card .meta{font-size:13px;color:var(--ink3);margin-top:4px}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px;background:var(--line2);color:var(--ink2);white-space:nowrap}
+.v-strong{background:var(--pass-bg);color:var(--pass-fg)}.v-good{background:var(--soft-bg);color:var(--soft-fg)}
+.v-ok{background:var(--line2);color:var(--ink2)}.v-weak{background:var(--sfail-bg);color:var(--sfail-fg)}.v-poor{background:var(--hfail-bg);color:var(--hfail-fg)}
+.s-STRONG_PASS{background:var(--pass-bg);color:var(--pass-fg)}.s-PASS{background:var(--soft-bg);color:var(--soft-fg)}
+.s-SOFT_FAIL{background:var(--sfail-bg);color:var(--sfail-fg)}.s-HARD_FAIL{background:var(--hfail-bg);color:var(--hfail-fg)}
+.stale{background:var(--sfail-bg);color:var(--sfail-fg)}
+.drawer{position:fixed;inset:0;display:none;z-index:20}
+.drawer.open{display:block}
+.drawer .scrim{position:absolute;inset:0;background:rgb(10 21 33 / .45)}
+.drawer .panel{position:absolute;right:0;top:0;bottom:0;width:min(760px,100%);background:var(--bg);overflow-y:auto;padding:22px 22px 60px;box-shadow:-8px 0 30px rgb(0 0 0 / .2)}
+.section{background:var(--raised);border:1px solid var(--line2);border-radius:14px;padding:16px;margin:16px 0}
+.section h3{margin-bottom:8px}
+.muted{color:var(--ink3);font-size:14px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(max-width:600px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.bars{display:grid;gap:10px;margin:10px 0}
+.bar{display:grid;grid-template-columns:9.5em minmax(0,1fr) 4.5em;gap:10px;align-items:center;font-size:14px}
+.track{position:relative;height:14px;background:var(--line2);border-radius:999px}
+.track .range{position:absolute;top:0;bottom:0;border-radius:999px}
+.track .mid{position:absolute;left:50%;top:-3px;bottom:-3px;width:2px;background:var(--line)}
+.dim{border-top:1px solid var(--line2);padding:10px 0}
+.dim:first-child{border-top:0}
+.dim .head{display:flex;gap:8px;align-items:baseline;justify-content:space-between;flex-wrap:wrap}
+.dim .why{font-size:14px;color:var(--ink2);margin-top:4px}
+.rungs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:8px}
+@media(max-width:800px){.rungs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.rung{font-size:13px;padding:8px;border-radius:10px}
+.rung b{display:block;font-size:12px;margin-bottom:2px}
+.list{list-style:none;padding:0;margin:8px 0}
+.list li{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line2)}
+.list li .txt{flex:1}
+.status{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;display:none;gap:12px;align-items:center;z-index:30;max-width:calc(100% - 24px);font-size:14px}
+.status.show{display:flex}
+.status button{min-height:32px;background:transparent;color:inherit;border-color:color-mix(in oklab,var(--bg) 40%,transparent)}
+.dossier details{border-top:1px solid var(--line2);padding:8px 0}
+.dossier summary{cursor:pointer;font-weight:600}
+.dossier p{white-space:pre-wrap;margin:6px 0 0;font-size:15px}
+.sources a{display:block;font-size:13px;overflow-wrap:anywhere}
+.empty{padding:36px 0;text-align:center;color:var(--ink2)}
+.sugg{display:grid;gap:10px}
+.sugg .item{background:var(--raised);border:1px solid var(--line2);border-radius:12px;padding:14px;display:flex;gap:12px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
+.roles li{display:block}
+.err{color:var(--hfail-fg);background:var(--hfail-bg);padding:8px 12px;border-radius:10px;font-size:14px;margin:8px 0}
+.hide{display:none!important}
+@media(prefers-reduced-motion:no-preference){.card{transition:border-color .15s}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <div class="mark">Still<span>ness</span></div>
+  <nav class="tabs" aria-label="Sections">
+    <a href="#board" data-view="board">Companies</a>
+    <a href="#rubric" data-view="rubric">Rubric</a>
+    <a href="#profile" data-view="profile">What I want</a>
+    <a href="#suggest" data-view="suggest">Suggestions</a>
+    <a href="#data" data-view="data">Your data</a>
+  </nav>
+</div></header>
+<div class="banner hide" id="banner"><div class="wrap" id="bannerText"></div></div>
+
+<main class="wrap">
+  <section id="v-board" class="view">
+    <div class="hero">
+      <h1>Find your fit</h1>
+      <p id="boardIntro">Add the companies you're looking at. Claude researches each one and scores it against your rubric, using your own Claude plan.</p>
+    </div>
+    <form class="addbar" id="addForm">
+      <input id="addName" placeholder="Company name" autocomplete="off" required aria-label="Company name">
+      <input id="addSite" placeholder="Website (optional)" autocomplete="off" aria-label="Company website">
+      <button class="primary" type="submit">Add company</button>
+    </form>
+    <div class="row" style="margin-bottom:14px">
+      <button class="small" id="bulkBtn" type="button">Research and score the rest</button>
+      <span class="muted" id="boardCount"></span>
+    </div>
+    <div class="board" id="board"></div>
+  </section>
+
+  <section id="v-rubric" class="view hide">
+    <div class="hero">
+      <h1>Your rubric</h1>
+      <p>Two sides of fit: what you want that a company has, and what they need that you have. Claude builds it from your wants and superpowers, and every company is scored against it.</p>
+    </div>
+    <div class="row">
+      <button class="primary" id="genRubric" type="button">Build my rubric</button>
+      <span class="muted" id="rubricMeta"></span>
+    </div>
+    <div class="section" id="reviseBox">
+      <h3>Change something</h3>
+      <p class="muted">Say what's off, in your own words. Claude rewrites the rubric and keeps the old version.</p>
+      <textarea id="reviseText" placeholder="For example: remote matters more than I said, and I don't care about company size."></textarea>
+      <div class="row" style="margin-top:10px"><button id="reviseBtn" type="button">Update the rubric</button></div>
+    </div>
+    <div id="rubricBody"></div>
+    <div class="section"><h3>Earlier versions</h3><ul class="list" id="versions"></ul></div>
+  </section>
+
+  <section id="v-profile" class="view hide">
+    <div class="hero">
+      <h1>What I want</h1>
+      <p>Start by writing freely about the job you want and what you're good at. Claude drafts your lists from it, and you can change anything.</p>
+    </div>
+    <div class="section">
+      <h3>Brain dump</h3>
+      <textarea id="braindump" placeholder="What would make the next job great? What do you never want again? When have you been at your best?"></textarea>
+      <div class="row" style="margin-top:10px"><button class="primary" id="draftBtn" type="button">Draft my lists</button><button id="saveDump" type="button">Save</button></div>
+    </div>
+    <div class="grid2">
+      <div class="section"><h3>What I want, in order</h3><p class="muted">Most important first. The top third become dealbreakers.</p><ul class="list" id="wants"></ul>
+        <div class="row"><input id="newWant" placeholder="Add a want" aria-label="Add a want"><button id="addWant" type="button" class="small">Add</button></div></div>
+      <div class="section"><h3>Hard nos</h3><p class="muted">Anything that rules a company out.</p><ul class="list" id="donts"></ul>
+        <div class="row"><input id="newDont" placeholder="Add a hard no" aria-label="Add a hard no"><button id="addDont" type="button" class="small">Add</button></div></div>
+    </div>
+    <div class="section"><h3>My superpowers</h3><p class="muted">What you bring that a company would value. A short title and a sentence or two.</p><ul class="list" id="powers"></ul>
+      <div class="grid2"><input id="newPowerTitle" placeholder="Title" aria-label="Superpower title"><input id="newPowerText" placeholder="What it looks like" aria-label="Superpower description"></div>
+      <div class="row" style="margin-top:8px"><button id="addPower" type="button" class="small">Add superpower</button></div></div>
+    <div class="section"><h3>Domain expertise</h3>
+      <label for="domTitle">Title</label><input id="domTitle" placeholder="For example: two-sided marketplaces">
+      <label for="domText">Description</label><textarea id="domText" style="min-height:70px" placeholder="What you know deeply, or say you're a generalist"></textarea>
+      <label for="roleKw">Job titles you're looking for</label><input id="roleKw" placeholder="For example: product manager, product lead">
+      <label for="resume">Résumé or two-pager (optional)</label><textarea id="resume" placeholder="Paste text here"></textarea>
+      <div class="row" style="margin-top:10px"><button class="primary" id="saveProfile" type="button">Save</button></div></div>
+  </section>
+
+  <section id="v-suggest" class="view hide">
+    <div class="hero">
+      <h1>Suggestions</h1>
+      <p>Claude looks at your rubric and the companies that scored best, searches the web, and suggests others to look at.</p>
+    </div>
+    <div class="row"><button class="primary" id="suggestBtn" type="button">Suggest companies</button><span class="muted" id="suggestMeta"></span></div>
+    <div class="sugg" id="suggList" style="margin-top:16px"></div>
+  </section>
+
+  <section id="v-data" class="view hide">
+    <div class="hero">
+      <h1>Your data</h1>
+      <p>Everything lives in this artifact, in your own Claude account. Nothing goes to Stillness. Copy a backup now and then.</p>
+    </div>
+    <div class="section"><h3>Backup</h3>
+      <div class="row"><button id="exportBtn" type="button">Copy a backup</button><span class="muted" id="exportMeta"></span></div>
+      <label for="importText">Restore from a backup</label><textarea id="importText" placeholder="Paste a backup here"></textarea>
+      <div class="row" style="margin-top:10px"><button id="importBtn" type="button">Restore</button></div></div>
+    <div class="section"><h3>LinkedIn connections</h3>
+      <p class="muted">Load your LinkedIn connections to see who you know at each company, on the board, in each company and in suggestions. The file stays in this artifact.</p>
+      <div id="connBox"></div>
+      <input type="file" id="connFile" accept=".csv,text/csv" class="hide">
+      <details style="margin-top:10px"><summary>How to export from LinkedIn</summary><ol>
+        <li>Go to <a href="https://www.linkedin.com/mypreferences/d/download-my-data" target="_blank" rel="noopener">LinkedIn, Settings, Data privacy, Get a copy of your data</a>.</li>
+        <li>Pick "Download larger data archive, including connections, verifications, contacts, account history, and information we infer about you based on your profile and activity."</li>
+        <li>LinkedIn emails you a download link, usually within a day.</li>
+        <li>Inside the .zip is a file named Connections.csv. Upload that here.</li></ol></details>
+      <details><summary>Or paste the file's contents</summary>
+        <textarea id="connPaste" placeholder="Paste the contents of Connections.csv"></textarea>
+        <div class="row" style="margin-top:8px"><button type="button" class="small" id="connPasteBtn">Load pasted connections</button></div></details></div>
+    <div class="section"><h3>Job board readers</h3>
+      <p class="muted">Open roles come from Stillness's readers for Greenhouse, Lever, Ashby, Workday and about 45 other job boards. They run every five minutes in your own free Supabase project and save what they find there. This page reads the roles through your Supabase connector in Claude. For a company the readers can't reach, use Search the web on that company.</p>
+      <div id="connStatus" class="muted"></div></div>
+  </section>
+</main>
+
+<div class="drawer" id="drawer" aria-hidden="true">
+  <div class="scrim" id="scrim"></div>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="dTitle" id="panel"></div>
+</div>
+<div class="status" id="status" role="status"><span id="statusText"></span><button id="stopBtn" type="button">Stop</button></div>
+
+<script>
+{
+// ---------- constants ----------
+const STAGES=[["backlog","Backlog"],["feeling_out","Feeling out"],["applied","Applied"],["interviewing","Interviewing"],["offer","Offer"],["rejected","Rejected"],["archive","Archive"]];
+const SCORE_LABEL={STRONG_PASS:"Pass",PASS:"Soft pass",SOFT_FAIL:"Soft fail",HARD_FAIL:"Hard fail"};
+const SCORES=["STRONG_PASS","PASS","SOFT_FAIL","HARD_FAIL"];
+const TIER_WEIGHT={1:3,2:2,3:1};
+const SCORE_VALUE={STRONG_PASS:2,PASS:1,SOFT_FAIL:-1,HARD_FAIL:-2};
+const DOSSIER_FIELDS=[["company_overview","Overview"],["funding_and_financials","Funding and financials"],["culture_and_reviews","Culture and reviews"],["remote_policy","Remote policy"],["leadership","Leadership"],["business_model_and_personas","Business model and customers"],["product_and_design","Product and design"],["problem_and_novelty","Problem and what's new"],["talent_and_eng_bar","Talent and hiring bar"],["role_org_structure","How the org is set up"],["systems_and_trust_safety","Systems, trust and safety"],["recent_news","Recent news"],["open_roles_snapshot","Open roles snapshot"]];
+const DOSSIER_MAX_AGE=90*864e5;
+
+// ---------- helpers ----------
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const safeUrl=u=>{const s=String(u||"").trim();return /^https:\/\/[^\s"'<>]+$/i.test(s)?s:"";};
+const link=(u,t)=>{const s=safeUrl(u);return s?`<a href="${esc(s)}" target="_blank" rel="noopener">${esc(t||s)}</a>`:"";};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const now=()=>new Date().toISOString();
+const ago=iso=>{if(!iso)return"";const d=(Date.now()-new Date(iso))/864e5;return d<1?"today":d<2?"yesterday":`${Math.floor(d)} days ago`;};
+const normScore=v=>{if(typeof v!=="string")return null;const k=v.trim().toUpperCase().replace(/[\s_-]+/g,"");return SCORES.find(s=>s.replace(/_/g,"")===k)||null;};
+const domainOf=u=>{try{const x=new URL(String(u).includes("://")?u:"https://"+u);return x.hostname.toLowerCase().replace(/^www\./,"");}catch{return"";}};
+
+// ---------- scoring math (same as Stillness) ----------
+function sideScore(dims,side){
+  const on=dims.filter(d=>d.side===side);if(!on.length)return{low:50,high:50};
+  let lo=0,hi=0,max=0;
+  for(const d of on){const w=TIER_WEIGHT[d.tier]||1;max+=w*2;
+    if(d.confidence==="low"){lo+=w*-2;hi+=w*2;}else{const v=w*(SCORE_VALUE[d.score]??-1);lo+=v;hi+=v;}}
+  const s=r=>max===0?50:Math.round(((r+max)/(2*max))*100);
+  return{low:s(lo),high:s(hi)};
+}
+const axis=s=>s.low>=55?"pass":s.high<=45?"fail":"straddle";
+function verdict(a,b){const i=axis(a),t=axis(b);
+  if(i==="pass"&&t==="pass")return"strong fit";if(i==="fail"&&t==="fail")return"poor fit";
+  if(i==="straddle"&&t==="straddle")return"ok fit";if((i==="pass"&&t==="fail")||(i==="fail"&&t==="pass"))return"ok fit";
+  const o=i==="straddle"?t:i;return o==="pass"?"good fit":"weak fit";}
+const vClass=v=>"v-"+String(v||"").split(" ")[0];
+
+// ---------- state ----------
+const S={profile:{braindump:"",wants:[],donts:[],powers:[],domain:{title:"",text:""},resume:""},
+  rubric:null,versions:[],companies:new Map(),dossiers:new Map(),evals:new Map(),roles:new Map(),suggestions:{items:[],at:null},
+  open:null,stop:null};
+
+// ---------- storage ----------
+const Store={db:null,local:false,queues:new Map(),
+  async init(){
+    try{this.db=window.claude?await window.claude.use("db"):null;}catch{this.db=null;}
+    if(!this.db){this.local=true;}
+  },
+  key:p=>"stillness:"+p,
+  async getDoc(p){
+    if(this.db){const s=await this.db.doc(p).get();return s.exists?{...s.data()}:null;}
+    try{const v=localStorage.getItem(this.key(p));return v?JSON.parse(v):null;}catch{return null;}
+  },
+  async list(c){
+    if(this.db){const q=await this.db.collection(c).get();return q.docs.map(d=>({id:d.id,...d.data()}));}
+    const out=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith(this.key(c+"/"))){const rest=k.slice(this.key(c+"/").length);if(!rest.includes("/"))out.push({id:rest,...JSON.parse(localStorage.getItem(k))});}}}catch{}
+    return out;
+  },
+  set(p,data){
+    const clean=JSON.parse(JSON.stringify(data));
+    const prev=this.queues.get(p)||Promise.resolve();
+    const next=prev.catch(()=>{}).then(async()=>{
+      if(this.db)return this.db.doc(p).set(clean);
+      try{localStorage.setItem(this.key(p),JSON.stringify(clean));}catch{}
+    });
+    this.queues.set(p,next);
+    next.catch(e=>{if(e&&e.code==="quota_exceeded")toast("Your Stillness storage is full. Delete archived companies to make room.");});
+    return next;
+  },
+  del(p){
+    const prev=this.queues.get(p)||Promise.resolve();
+    const next=prev.catch(()=>{}).then(async()=>{if(this.db)return this.db.doc(p).delete();try{localStorage.removeItem(this.key(p));}catch{}});
+    this.queues.set(p,next);return next;
+  }
+};
+
+async function loadAll(){
+  const timer=setTimeout(()=>banner("Your data is taking a while to load. It may be out of date until it does."),10000);
+  try{
+    const [profile,rubric,companies,dossiers,evals,roles,versions,sugg,connMeta,connParts]=await Promise.all([
+      Store.getDoc("config/profile"),Store.getDoc("config/rubric"),Store.list("companies"),Store.list("dossiers"),
+      Store.list("evals"),Store.list("roles"),Store.list("rubric_versions"),Store.getDoc("config/suggestions"),
+      Store.getDoc("config/connections"),Store.list("connections")]);
+    if(connMeta){CONN.meta=connMeta;CONN.list=connRowsFromDocs(connParts.filter(p=>/^p\d+$/.test(p.id)&&Number(p.id.slice(1))<(connMeta.parts||0)));buildConnIndex();}
+    if(profile)S.profile={...S.profile,...profile};
+    S.rubric=rubric&&Array.isArray(rubric.dimensions)?rubric:null;
+    for(const c of companies)S.companies.set(c.id,c);
+    for(const d of dossiers)S.dossiers.set(d.id,d);
+    for(const e of evals)S.evals.set(e.id,e);
+    for(const r of roles)S.roles.set(r.id,r);
+    S.versions=versions.sort((a,b)=>(b.version||0)-(a.version||0));
+    if(sugg)S.suggestions=sugg;
+  }catch(e){banner("Couldn't load your data just now. Reload the page to try again.");}
+  finally{clearTimeout(timer);}
+}
+
+// ---------- Claude (sample) ----------
+const AI={fn:null,search:false,
+  async init(){try{this.fn=window.claude?await window.claude.use("sample"):null;}catch{this.fn=null;}
+    if(this.fn){try{const l=await this.fn.limits();this.search=l?.webSearch!==false;}catch{this.search=true;}}},
+  async json(prompt,{web=false,tier="default",signal}={}){
+    if(!this.fn)throw{code:"no_claude",message:"Claude isn't available here."};
+    const opts={modelTier:tier,cache:false};if(web)opts.webSearch=true;if(signal)opts.signal=signal;
+    return this.fn.json(prompt,opts);
+  }
+};
+function aiError(e){
+  const c=e&&e.code;
+  if(c==="cancelled")return null;
+  if(c==="no_claude")return"Open this page inside Claude to use research and scoring.";
+  if(c==="not_granted"||c==="sampling_disabled")return"Stillness needs your permission to use Claude. Reload the page and allow it when Claude asks.";
+  if(c==="rate_limited")return e.reason==="usage_limit"?"You've reached your Claude usage limit for now. Try again once it resets.":"Too many requests at once. Wait a moment and try again.";
+  if(c==="invalid_json"||c==="empty_completion")return"Claude's answer didn't come back in a usable form. Try again.";
+  if(c==="refused")return"Claude declined this request. Try rewording it.";
+  if(c==="session_expired")return"Sign in to Claude again, then reload this page.";
+  return"Something went wrong reaching Claude. Try again.";
+}
+
+// ---------- prompts ----------
+const FRAMEWORK_HEAD=`# Company Fit Evaluation Rubric
+
+## Framework
+Fit is two-sided. Dimensions are split into:
+- **What I want that they have** — what the seeker is looking for in a company
+- **What they want that I have** — what the seeker brings against what the company seeks
+
+Within each side, dimensions are organized into three tiers:
+- Tier 1: Hard requirements — the seeker's dealbreakers (weighted heaviest)
+- Tier 2: High weight (failures here are serious)
+- Tier 3: Flexible (soft-fails can be offset by Tier 2 strengths)`;
+
+function powersText(){const p=S.profile.powers;return p.length?p.map(s=>`- **${s.title}** — ${s.text}`).join("\n"):"(none yet)";}
+function domainText(){const d=S.profile.domain||{};return d.title||d.text?`- **${d.title||"Domain expertise"}** — ${d.text||""}`:"(none given)";}
+function sourceText(){const r=(S.profile.resume||"").trim();return r?`## Résumé / two-pager\n${r.slice(0,20000)}`:"(No résumé provided — derive this from the superpowers, domain expertise and wants above.)";}
+
+function promptDraftLists(dump){
+  return `You help a job seeker turn a free-form brain dump into structured lists for a company-fit rubric. Use ONLY what they wrote; do not invent preferences. Keep their wording where you can, tightened to one line each.
+
+Brain dump:
+"""
+${dump.slice(0,30000)}
+"""
+
+Return ONLY JSON:
+{"wants":["most important first", "..."],"donts":["hard no", "..."],"powers":[{"title":"short title","text":"one or two sentences in their voice about what it looks like"}],"domain":{"title":"short title","text":"one or two sentences; say generalist if that's what they are"}}
+Give 4-10 wants ordered by how strongly they expressed them, 0-6 hard nos, 2-6 superpowers.`;
+}
+
+function promptHints(){
+  return `You are writing ONE section of a company evaluation rubric for a job seeker: \`## Research Hints\`.
+
+The seeker's superpowers and domain expertise (context for what kinds of research matter most — do NOT rewrite them):
+## Seeker Superpowers
+${powersText()}
+## Seeker Domain Expertise
+${domainText()}
+
+${sourceText()}
+
+Write 4-8 bullets of domain-specific instructions tailored to this seeker. Each tells the researcher what to ALWAYS check when researching any company, given THIS seeker's particular concerns (for example: comp and scope from actual postings; named customers; equity terms; engineering-culture quotes from reviews; stage, leadership configuration and current challenges).
+
+Return ONLY JSON: {"hints":["...","..."]}`;
+}
+
+function promptWhatIWant(){
+  const w=S.profile.wants,total=w.length;
+  const t1=Math.max(1,Math.ceil(total/3)),t2=Math.max(t1+1,Math.ceil(total*2/3));
+  return `You are writing one section of a company evaluation rubric for a job seeker: "What I want that they have".
+
+The seeker has an explicit, ordered list of wants (highest priority first) and a list of hard nos. These ARE the input — do NOT infer wants beyond them. Collapse the ordered list into 4-6 evaluation dimensions, deriving tiers from rank position.
+
+## Ordered wants
+${total?w.map((x,i)=>`${i+1}. ${x.text}`).join("\n"):"(none)"}
+
+## Hard nos
+${S.profile.donts.length?S.profile.donts.map(d=>"- "+d.text).join("\n"):"(none)"}
+
+## Tiering rule
+- Ranked 1–${t1} → Tier 1 (dealbreakers)
+- Ranked ${Math.min(t1+1,total)}–${t2} → Tier 2 (high weight)
+- Ranked ${Math.min(t2+1,total)}+ → Tier 3 (flexible)
+If several wants share an axis (e.g. two about comp), collapse them into ONE dimension at the highest tier among them.
+
+## Hard nos
+Each hard no is a hard-fail condition. If it measures the same property as a want-derived dimension, fold it into that dimension's HARD_FAIL rung. Otherwise create a NEW dedicated Tier 1 dimension for it, named for the property being excluded (e.g. "Industry exclusions"), written from the negative up. Never bolt a hard no onto an unrelated dimension.
+
+## Each dimension must
+- be concrete and checkable by researching a company online
+- have rungs STRONG_PASS, PASS, SOFT_FAIL, HARD_FAIL (one line each)
+- have "evidence": the specific data points, sources or signals that distinguish the rungs
+- have "sourceWantRanks": the 1-based ranks it covers (empty only for a hard-no-only dimension)
+- have "scope": "job" if judged from facts that vary per open posting (comp, location/remote, seniority/level, specific team), otherwise "company"
+The evaluator only sees this rubric, so make each dimension self-contained.
+
+Return ONLY JSON: {"dimensions":[{"name":"...","tier":1,"scope":"company","rungs":{"STRONG_PASS":"...","PASS":"...","SOFT_FAIL":"...","HARD_FAIL":"..."},"evidence":"...","sourceWantRanks":[1]}]}`;
+}
+
+function promptWhatTheyWant(){
+  return `You are writing one section of a company evaluation rubric for a job seeker: "What they want that I have".
+
+The seeker's superpowers and domain expertise are the canonical source of what they bring. Derive ONE company-context dimension per superpower, plus one for Domain Expertise.
+
+## Seeker Superpowers
+${powersText()}
+## Seeker Domain Expertise
+${domainText()}
+
+${sourceText()}
+
+This is NOT "does the job posting ask for skills the seeker has" — that collapses into credential matching. For each superpower, score whether the *company's situation* would uniquely value or underuse it. The rungs describe kinds of companies (stage, structure, leadership configuration, current challenges, market position), not the seeker. A strong strategic product manager is wasted at a giant company where strategy sits with executives and at a seed-stage startup where the founder is the only strategist, but uniquely valued at a growth-stage company whose founder is stretched.
+
+For Domain Expertise: STRONG_PASS = same domain pattern; PASS = adjacent domain or matching structural pattern; SOFT_FAIL = unrelated but transferable; HARD_FAIL = unrelated with nothing transferable. If they say they're a generalist, make it Tier 3 with looser rungs.
+
+Each dimension: "name" is the EXACT superpower or domain title; tier 2 for most superpowers, domain defaults to tier 3, tier 1 only for genuine dealbreakers; rungs STRONG_PASS/PASS/SOFT_FAIL/HARD_FAIL; "evidence" says what to look for ABOUT THE COMPANY; scope is "company".
+
+Return ONLY JSON: {"dimensions":[{"name":"...","tier":2,"scope":"company","rungs":{"STRONG_PASS":"...","PASS":"...","SOFT_FAIL":"...","HARD_FAIL":"..."},"evidence":"..."}]}`;
+}
+
+function rubricMarkdown(r){
+  const dims=r.dimensions;
+  const sec=side=>dims.filter(d=>d.side===side).sort((a,b)=>a.tier-b.tier).map(d=>`### ${d.name} (Tier ${d.tier}, ${d.scope||"company"})
+- STRONG_PASS: ${d.rungs.STRONG_PASS}
+- PASS: ${d.rungs.PASS}
+- SOFT_FAIL: ${d.rungs.SOFT_FAIL}
+- HARD_FAIL: ${d.rungs.HARD_FAIL}
+- Evidence: ${d.evidence||""}`).join("\n\n");
+  return `${FRAMEWORK_HEAD}
+
+## Research Hints
+${(r.hints||[]).map(h=>"- "+h).join("\n")||"(none)"}
+
+## What I want that they have
+${sec("what_i_want")}
+
+## What they want that I have
+${sec("what_they_want")}`;
+}
+
+function promptRevise(note){
+  return `You maintain a job seeker's company-fit rubric. They asked for a change. Apply it, keep everything they didn't ask to change exactly as it is (same ids, names and wording), and keep the structure valid.
+
+Rules: sides are "what_i_want" or "what_they_want"; tier is 1, 2 or 3; scope is "company" or "job" (job = comp, location/remote, seniority, team); every dimension has all four rungs STRONG_PASS, PASS, SOFT_FAIL, HARD_FAIL and an "evidence" line. Keep an existing dimension's "id". New dimensions get "id":"new".
+
+Their request:
+"""
+${note.slice(0,4000)}
+"""
+
+Current rubric as JSON:
+${JSON.stringify({hints:S.rubric.hints,dimensions:S.rubric.dimensions})}
+
+Return ONLY JSON: {"hints":[...],"dimensions":[...],"changeNote":"one sentence on what you changed, addressed to them as you"}`;
+}
+
+function promptLinks(c){
+  return `Find the official links for this company so a job seeker can track it. Use web search.
+
+Company: ${c.name}${c.website?`\nWebsite they gave: ${c.website}`:""}
+
+Find: the official website, the LinkedIn company page, the careers page, and the live job board where applications actually post (Greenhouse, Lever, Ashby, Workday, SmartRecruiters, Workable and so on, including vanity domains in front of a vendor; say "homegrown" when the company hosts its own). If the name could mean several companies, pick the one that best matches the website given; otherwise the best-known one, and say so in "note".
+
+Return ONLY JSON: {"official_website":"","linkedin_company_url":"","careers_page_url":"","ats_jobs_url":"","ats_vendor":"","note":""}
+Use "" for anything you can't confirm. Every URL must start with https://.`;
+}
+
+function promptDossier(c){
+  const lines=[`Company: ${c.name}`];
+  if(c.website)lines.push(`Website: ${c.website}`);if(c.linkedin)lines.push(`LinkedIn: ${c.linkedin}`);
+  if(c.careers)lines.push(`Careers: ${c.careers}`);if(c.ats)lines.push(`Job board: ${c.ats}`);
+  const hints=(S.rubric?.hints||[]).map(h=>"- "+h).join("\n");
+  return `Produce an evidence-rich research dossier on the company below, for a job seeker's fit evaluation. Use web search extensively: the company's own site, careers and job board pages, news, funding databases, employee reviews and leadership profiles. DO NOT evaluate fit or give verdicts — gather and organize FACTS with specific numbers, dates, names and quotes. Do NOT include salary data (that comes from postings).
+${hints?`\nThe seeker cares most about these, so be thorough on them:\n${hints}\n`:""}
+${lines.join("\n")}
+
+Return ONLY JSON with these string fields (several sentences each; "" only if nothing can be found):
+{"company_overview":"","funding_and_financials":"","culture_and_reviews":"","remote_policy":"","leadership":"","business_model_and_personas":"","product_and_design":"","problem_and_novelty":"","talent_and_eng_bar":"","role_org_structure":"","systems_and_trust_safety":"","recent_news":"","open_roles_snapshot":"",
+"links":{"official_website":"","linkedin_company_url":"","careers_page_url":"","ats_jobs_url":"","ats_vendor":""},
+"sources":[{"title":"","url":"https://..."}]}
+List up to 12 sources you actually used.`;
+}
+
+function slugify(dims){const m=new Map();dims.forEach((d,i)=>m.set(`d${i+1}`,d));return m;}
+
+function promptEval(c,dossier,rubric,slugs,notes){
+  const dtext=DOSSIER_FIELDS.map(([k,l])=>dossier[k]?`### ${l}\n${dossier[k]}`:"").filter(Boolean).join("\n\n")||"(no dossier content)";
+  const guide=[...slugs].map(([s,d])=>`- \`${s}\` → "${d.name}" (side: ${d.side}, tier: ${d.tier}, scope: ${d.scope||"company"})`).join("\n");
+  const roles=S.roles.get(c.id)?.roles||[];
+  const rolesText=roles.length?"\n\n## Open roles found\n"+roles.slice(0,25).map(r=>`- ${r.title}${r.location?" — "+r.location:""}${r.salary?" — "+r.salary:""}`).join("\n"):"";
+  return `You are scoring how well a company fits a job seeker, dimension by dimension, against the seeker's rubric. Fit is two-sided; score every dimension listed.
+
+You are NOT researching live — score ONLY from the dossier below plus the rubric's own criteria. Do not invent facts the dossier doesn't support.
+
+## Company
+${c.name}
+
+## Dossier
+${dtext}${rolesText}
+
+## Rubric
+${rubricMarkdown(rubric)}
+
+## Dimensions to score (use these exact keys)
+${guide}
+
+## How to score
+- "score" is exactly one of STRONG_PASS, PASS, SOFT_FAIL, HARD_FAIL, by the rubric's rung definitions. SOFT_FAIL is a near miss; reserve HARD_FAIL for missing by a wide margin.
+- For compensation judge total comp (base + equity + bonus where stated); the seeker's number is a floor; a posted band is what the company will pay.
+- company-scope: judge from the dossier; "evidence_source":"company_level".
+- job-scope (comp, location, seniority, team): the dossier is role-agnostic. Use the best signal (roles found, remote policy, org structure) and say which: "company_level", "other_jobs", or "none". With "none", set confidence "low" and do not invent.
+- "confidence" is "high" only with clear evidence, else "low".
+- "reasoning": one line naming the specific evidence. Don't repeat the score word.
+- Raise a refinement question ONLY when a real ambiguity changed a score: cause "evidence_thin", "criteria_underspecified" or "preference_tradeoff". Empty array otherwise.
+- Address the job seeker as "you" in reasoning, summary, keyFlags and questions.${notes?`\n\n## The seeker's own notes on this company\n${notes.slice(0,3000)}`:""}
+
+Return ONLY JSON:
+{"scores":{"d1":{"score":"PASS","confidence":"high","reasoning":"...","evidence_source":"company_level"}},"keyFlags":["+...","-..."],"summary":"2-3 sentences","questions":[{"slug":"d1","cause":"evidence_thin","question":"...","why":"..."}]}`;
+}
+
+function promptRolesSearch(c){
+  return `Find the current open job postings at ${c.name}${c.website?` (${c.website})`:""}${c.ats?`. Their job board is ${c.ats}`:""}. Use web search, preferring the company's own job board and careers page over aggregators. Only include roles that look open now.
+
+Return ONLY JSON: {"roles":[{"title":"","location":"","url":"https://...","team":"","salary":"","posted":""}]}
+Up to 30 roles. Use "" for unknown fields. Every url must start with https://.`;
+}
+
+function promptScoreRoles(c,roles,jobDims){
+  const g=jobDims.map((d,i)=>`- \`j${i+1}\` → "${d.name}" (tier ${d.tier})\n  STRONG_PASS: ${d.rungs.STRONG_PASS}\n  PASS: ${d.rungs.PASS}\n  SOFT_FAIL: ${d.rungs.SOFT_FAIL}\n  HARD_FAIL: ${d.rungs.HARD_FAIL}`).join("\n");
+  const r=roles.map((x,i)=>`### r${i}: ${x.title}${x.location?" — "+x.location:""}${x.team?" — "+x.team:""}${x.salary?" — "+x.salary:""}${x.description?"\n"+String(x.description).slice(0,1200):""}`).join("\n\n");
+  return `You are scoring a company's OPEN ROLES against a job seeker's job-level rubric dimensions (comp, location/remote, seniority, team). Score each role's actual posting, not the company.
+
+## Company
+${c.name}
+
+## Job-level dimensions
+${g}
+
+## Roles
+${r}
+
+For each role and each dimension give STRONG_PASS, PASS, SOFT_FAIL or HARD_FAIL. When a posting doesn't say (no salary listed, say), use SOFT_FAIL and put "unknown" in note. Add a one-line note per role addressed to the seeker as "you".
+
+Return ONLY JSON: {"roles":[{"i":0,"scores":{"j1":"PASS"},"note":"..."}]}`;
+}
+
+function promptSuggest(){
+  const evald=[...S.companies.values()].map(c=>({c,e:S.evals.get(c.id)})).filter(x=>x.e);
+  const order={"strong fit":0,"good fit":1,"ok fit":2,"weak fit":3,"poor fit":4};
+  const best=evald.filter(x=>x.c.stage!=="archive").sort((a,b)=>order[a.e.verdict]-order[b.e.verdict]).slice(0,8);
+  const active=[...S.companies.values()].filter(c=>c.stage!=="archive").map(c=>`- ${c.name} [${c.stage}]`).join("\n")||"(none)";
+  const archived=[...S.companies.values()].filter(c=>c.stage==="archive").map(c=>`- ${c.name}${c.archiveReason?" — "+c.archiveReason:""}`).join("\n")||"(none)";
+  const dismissed=(S.suggestions.dismissed||[]).map(n=>"- "+n).join("\n")||"(none)";
+  return `Suggest companies this job seeker should look at next. Use web search to make sure each one exists, is operating and is plausibly hiring.
+
+## Their rubric (their own statement of what they want; let it drive your picks; don't quote it back)
+${S.rubric?rubricMarkdown(S.rubric):"(no rubric yet)"}
+
+## Their best fits so far (match this pattern)
+${best.length?best.map(x=>`- ${x.c.name} [${x.e.verdict}]`).join("\n"):"(none scored yet)"}
+
+## Already on their list — do NOT suggest these
+${active}
+
+## Didn't work out — do NOT suggest these or companies like them
+${archived}
+
+## Suggested before and dismissed — do NOT suggest again
+${dismissed}
+
+Return ONLY JSON: {"suggestions":[{"name":"","website":"https://...","why":"one sentence addressed to them as you, naming what about the company matches what they want"}]}
+Give 8 suggestions.`;
+}
+
+// ---------- persistence helpers ----------
+const saveCompany=c=>{c.updatedAt=now();S.companies.set(c.id,c);SB.scheduleSync();const{id,...rest}=c;return Store.set("companies/"+id,rest);};
+const saveProfile=()=>Store.set("config/profile",S.profile);
+
+// ---------- UI: status / banner ----------
+let toastTimer;
+function toast(msg,{stop=false}={}){$("statusText").textContent=msg;$("status").classList.add("show");$("stopBtn").classList.toggle("hide",!stop);clearTimeout(toastTimer);if(!stop)toastTimer=setTimeout(()=>$("status").classList.remove("show"),5000);}
+function busy(msg){toast(msg,{stop:true});}
+function done(msg){if(msg)toast(msg);else $("status").classList.remove("show");}
+function banner(msg){$("bannerText").textContent=msg;$("banner").classList.remove("hide");}
+$("stopBtn").addEventListener("click",()=>{S.stop?.abort();S.stop=null;done("Stopped.");});
+
+// ---------- actions ----------
+async function addCompany(name,website){
+  name=name.trim();if(!name)return;
+  const dup=[...S.companies.values()].find(c=>c.name.toLowerCase()===name.toLowerCase());
+  if(dup){openCompany(dup.id);return;}
+  const c={id:uid(),name,website:safeUrl(website)||(website?"https://"+domainOf(website):""),linkedin:"",careers:"",ats:"",atsVendor:"",stage:"backlog",notes:"",addedAt:now(),lastActivityAt:now()};
+  if(c.website==="https://")c.website="";
+  await saveCompany(c);renderBoard();
+  findLinks(c.id);
+}
+
+async function findLinks(id,{signal}={}){
+  const c=S.companies.get(id);if(!c)return;
+  c.linksStatus="looking";renderBoard();refreshOpen();
+  try{
+    const r=await AI.json(promptLinks(c),{web:true,signal});
+    c.website=c.website||safeUrl(r.official_website);c.linkedin=safeUrl(r.linkedin_company_url)||c.linkedin;
+    c.careers=safeUrl(r.careers_page_url)||c.careers;c.ats=safeUrl(r.ats_jobs_url)||c.ats;c.atsVendor=String(r.ats_vendor||c.atsVendor||"").slice(0,40);
+    c.linksNote=String(r.note||"").slice(0,300);c.linksStatus="done";
+  }catch(e){c.linksStatus="error";const m=aiError(e);if(m)toast(m);if(e&&e.code==="cancelled")c.linksStatus="";}
+  await saveCompany(c);renderBoard();refreshOpen();
+}
+
+async function research(id,{signal,force=false}={}){
+  const c=S.companies.get(id);if(!c)return false;
+  const have=S.dossiers.get(id);
+  if(!force&&have&&Date.now()-new Date(have.researchedAt)<DOSSIER_MAX_AGE)return true;
+  busy(`Researching ${c.name}. This can take a few minutes.`);
+  try{
+    const r=await AI.json(promptDossier(c),{web:true,signal});
+    const d={researchedAt:now()};
+    for(const[k]of DOSSIER_FIELDS)d[k]=typeof r[k]==="string"?r[k].slice(0,6000):"";
+    d.sources=(Array.isArray(r.sources)?r.sources:[]).map(s=>({title:String(s?.title||"").slice(0,200),url:safeUrl(s?.url)})).filter(s=>s.url).slice(0,15);
+    const L=r.links||{};
+    c.website=c.website||safeUrl(L.official_website);c.linkedin=c.linkedin||safeUrl(L.linkedin_company_url);
+    c.careers=c.careers||safeUrl(L.careers_page_url);c.ats=c.ats||safeUrl(L.ats_jobs_url);c.atsVendor=c.atsVendor||String(L.ats_vendor||"").slice(0,40);
+    S.dossiers.set(id,{id,...d});await Store.set("dossiers/"+id,d);await saveCompany(c);
+    done();renderBoard();refreshOpen();return true;
+  }catch(e){const m=aiError(e);done(m||"Stopped.");return false;}
+}
+
+async function evaluate(id,{signal}={}){
+  const c=S.companies.get(id);if(!c)return false;
+  if(!S.rubric){toast("Build your rubric first, under Rubric.");return false;}
+  const ok=await research(id,{signal});if(!ok)return false;
+  const dossier=S.dossiers.get(id);
+  busy(`Scoring ${c.name} against your rubric.`);
+  try{
+    const slugs=slugify(S.rubric.dimensions);
+    const r=await AI.json(promptEval(c,dossier,S.rubric,slugs,c.notes),{signal});
+    const scores=r&&typeof r.scores==="object"?r.scores:{};
+    const dims=[...slugs].map(([s,d])=>{const x=scores[s]||{};const sc=normScore(x.score);
+      return{dimId:d.id,name:d.name,side:d.side,tier:d.tier,scope:d.scope||"company",score:sc||"SOFT_FAIL",confidence:sc&&x.confidence!=="low"?"high":"low",
+        reasoning:String(x.reasoning||(sc?"":"No score came back for this one.")).replace(/^\s*(STRONG[_ -]?PASS|SOFT[_ -]?FAIL|HARD[_ -]?FAIL|PASS)\s*[:.—–-]*\s*/i,"").slice(0,600),
+        source:String(x.evidence_source||"")};});
+    const wi=sideScore(dims,"what_i_want"),wt=sideScore(dims,"what_they_want");
+    const ev={dimensions:dims,whatIWant:wi,whatTheyWant:wt,verdict:verdict(wi,wt),
+      keyFlags:(Array.isArray(r.keyFlags)?r.keyFlags:[]).map(String).slice(0,8),summary:String(r.summary||"").slice(0,1200),
+      questions:(Array.isArray(r.questions)?r.questions:[]).slice(0,5).map(q=>({slug:String(q.slug||""),name:slugs.get(String(q.slug))?.name||"",cause:String(q.cause||""),question:String(q.question||""),why:String(q.why||"")})),
+      rubricVersion:S.rubric.version,scoredAt:now()};
+    S.evals.set(id,{id,...ev});await Store.set("evals/"+id,ev);
+    c.lastActivityAt=now();await saveCompany(c);
+    done(`${c.name}: ${ev.verdict}.`);renderBoard();refreshOpen();return true;
+  }catch(e){const m=aiError(e);done(m||"Stopped.");return false;}
+}
+
+// ---------- job boards (Stillness readers in your Supabase) ----------
+// Open roles come from Stillness's own job board readers (Greenhouse, Lever,
+// Ashby, Workday and ~45 more). A page can't load other websites, so the
+// readers run as an Edge Function in your own free Supabase project, every
+// five minutes, and save roles there. This page sends your company list and
+// reads the roles back through your Supabase connector in Claude.
+const SB_SERVER="Supabase";
+const MCP={ns:null,async init(){try{this.ns=window.claude?await window.claude.use("mcp"):null;}catch{this.ns=null;}}};
+const SB={projectId:"",ok:false,err:"",summary:new Map(),live:new Map(),status:null,syncTimer:null,
+  parse(res){
+    const texts=[];if(res&&Array.isArray(res.content))for(const b of res.content)if(b&&b.type==="text")texts.push(b.text);
+    if(!texts.length&&typeof res?.payload==="string")texts.push(res.payload);
+    if(!texts.length&&res?.payload!==undefined)return res.payload;
+    const t=texts.join("\n");
+    const m=t.match(/<untrusted-data-[^>]*>([\s\S]*?)<\/untrusted-data-/);const body=(m?m[1]:t).trim();
+    try{return JSON.parse(body);}catch{const i=body.indexOf("[");const j=body.lastIndexOf("]");if(i>=0&&j>i)return JSON.parse(body.slice(i,j+1));throw{code:"bad_result"};}
+  },
+  async sql(query){
+    if(!MCP.ns||!this.projectId)throw{code:"not_set_up"};
+    const res=await MCP.ns.callTool(SB_SERVER,"execute_sql",{project_id:this.projectId,query});
+    const rows=this.parse(res);const row=Array.isArray(rows)?rows[0]:rows;
+    return row?Object.values(row)[0]:null;
+  },
+  lit(json){const tag="sjs"+Math.random().toString(36).slice(2,10);return `$${tag}$${json}$${tag}$`;},
+  quote:v=>"'"+String(v).replace(/'/g,"''")+"'",
+  async sync(){
+    const list=[...S.companies.values()].map(c=>({id:c.id,name:c.name,atsUrl:c.ats||"",website:c.website||"",active:!["archive","rejected"].includes(c.stage)}));
+    await this.sql(`select stillness.sync_boards(${this.lit(JSON.stringify(list))}::jsonb) as n`);
+  },
+  async refresh(){
+    const sum=await this.sql("select stillness.roles_summary() as s");
+    this.summary=new Map((Array.isArray(sum)?sum:[]).map(x=>[x.id,x]));
+    try{this.status=await this.sql("select stillness.status() as s");}catch{}
+  },
+  async rolesFor(id){const kw=String(S.profile.roleKeywords||"").trim();const r=await this.sql(`select stillness.roles_for(${this.quote(id)}, ${kw?this.quote(kw):"null"}) as r`);const list=(Array.isArray(r)?r:[]).map(x=>normRole(x,"Stillness readers")).filter(x=>x.title);this.live.set(id,list);return list;},
+  async runNow(id){await this.sql(`select stillness.run_now(${id?this.quote(id):"null"}) as r`);},
+  errText(e){const c=e?.code;
+    if(c==="not_set_up")return"The job board readers aren't set up yet. See Your data.";
+    if(c==="server_not_connected"||c==="needs_reauth")return"Your Supabase connector isn't connected. Connect it in Claude's settings, then reload.";
+    if(c==="not_in_manifest"||c==="not_granted"||c==="blocked_by_policy")return"Stillness isn't allowed to use your Supabase connector in this view.";
+    if(c==="tool_error"){const m=String(e?.message||"");return /paused|inactive|not found/i.test(m)?"Your Supabase project looks paused. Restore it from the Supabase dashboard, then reload.":"Your Supabase project answered with an error. Check that SETUP.md was finished.";}
+    return"Couldn't reach your Supabase project just now.";},
+  scheduleSync(){if(!this.ok)return;clearTimeout(this.syncTimer);this.syncTimer=setTimeout(()=>this.sync().catch(()=>{}),2500);}
+};
+function normRole(j,src){
+  const g=(...ks)=>{for(const k of ks){const v=j?.[k];if(v!=null&&v!=="")return String(v);}return"";};
+  return{title:g("title").slice(0,200),location:g("location").slice(0,160),team:g("team").slice(0,120),url:safeUrl(g("url")),
+    salary:g("salary").slice(0,120),posted:g("posted").slice(0,40),description:g("description").slice(0,1500),source:src};
+}
+async function connectReaders(){
+  const cfg=await Store.getDoc("config/supabase").catch(()=>null);
+  SB.projectId=String(cfg?.projectId||"").trim();
+  if(!SB.projectId||!MCP.ns)return;
+  try{await SB.sync();await SB.refresh();SB.ok=true;SB.err="";}catch(e){SB.ok=false;SB.err=SB.errText(e);}
+}
+async function runReadersNow(id){
+  try{await SB.runNow(id);toast(id?"Reading this company's job board now. It takes a minute.":"Asked the readers to run now.");
+    if(id)setTimeout(async()=>{try{await SB.refresh();await SB.rolesFor(id);refreshOpen();renderBoard();}catch{}},45000);}
+  catch(e){toast(SB.errText(e));}
+}
+const roleKey=r=>(String(r.url||"")||String(r.title)+"|"+String(r.location)).toLowerCase();
+function rolesView(id){
+  // Fresh roles from the readers when there are some, with any fit scores
+  // you saved earlier; otherwise what web search found.
+  const saved=S.roles.get(id);const live=SB.live.get(id);
+  if(live&&live.length){const fits=new Map((saved?.roles||[]).map(r=>[roleKey(r),r]));
+    return{source:"Stillness readers",roles:live.map(r=>{const f=fits.get(roleKey(r));return f?{...r,fit:f.fit,fitLabel:f.fitLabel,note:f.note}:r;}),fetchedAt:SB.summary.get(id)?.checkedAt,status:"ok",vendor:SB.summary.get(id)?.vendor,total:SB.summary.get(id)?.roleCount};}
+  const sum=SB.summary.get(id);
+  if(saved)return{...saved,readerStatus:sum?.status};
+  if(sum)return{source:"Stillness readers",roles:[],status:sum.status,vendor:sum.vendor,fetchedAt:sum.checkedAt,error:sum.error};
+  return null;
+}
+
+async function findRoles(id,{signal}={}){
+  const c=S.companies.get(id);if(!c)return;
+  busy(`Looking for open roles at ${c.name} with web search.`);
+  try{
+    const r=await AI.json(promptRolesSearch(c),{web:true,signal});
+    let roles=(Array.isArray(r.roles)?r.roles:[]).map(x=>normRole(x,"web search")).filter(x=>x.title);
+    const seen=new Set();roles=roles.filter(x=>{const k=(x.title+"|"+x.location).toLowerCase();if(seen.has(k))return false;seen.add(k);return true;}).slice(0,40);
+    const prev=S.roles.get(id);
+    const doc={roles,source:"web search",status:roles.length?"ok":"empty",fetchedAt:now(),readerStatus:prev?.readerStatus||""};
+    S.roles.set(id,{id,...doc});await Store.set("roles/"+id,doc);
+    done(roles.length?`Found ${roles.length} open roles at ${c.name}.`:`No open roles found at ${c.name}.`);refreshOpen();
+  }catch(e){const m=aiError(e);done(m||"Stopped.");}
+}
+
+function roleMatches(r){const kw=String(S.profile.roleKeywords||"").toLowerCase().split(/[,;\n]+/).map(x=>x.trim()).filter(Boolean);
+  if(!kw.length)return true;const t=String(r.title||"").toLowerCase();return kw.some(k=>k.split(/\s+/).filter(Boolean).every(w=>new RegExp("(^|[^a-z0-9])"+w.replace(/[^a-z0-9]/g,"\\$&")+"([^a-z0-9]|$)").test(t)));}
+async function scoreRoles(id){
+  const c=S.companies.get(id);const V=rolesView(id);if(!c||!V||!V.roles.length)return;const R={source:V.source,roles:V.roles.map(r=>({...r})),fetchedAt:V.fetchedAt||now(),vendor:V.vendor||""};
+  if(!S.rubric){toast("Build your rubric first.");return;}
+  const jobDims=S.rubric.dimensions.filter(d=>d.scope==="job");
+  if(!jobDims.length){toast("Your rubric has no job-level criteria (pay, location, level, team) to score roles on.");return;}
+  const pick=R.roles.map((r,i)=>({r,i})).filter(x=>roleMatches(x.r)).slice(0,40);
+  if(!pick.length){toast("None of these roles match the job titles you're looking for (under What I want).");return;}
+  const ctl=new AbortController();S.stop=ctl;busy(`Scoring ${pick.length} roles at ${c.name}.`);
+  try{
+    const r=await AI.json(promptScoreRoles(c,pick.map(x=>x.r),jobDims),{signal:ctl.signal});
+    for(const x of(Array.isArray(r.roles)?r.roles:[])){
+      const role=pick[Number(x.i)]?.r;if(!role)continue;
+      const dims=jobDims.map((d,k)=>({side:"what_i_want",tier:d.tier,score:normScore(x.scores?.["j"+(k+1)])||"SOFT_FAIL",confidence:"high"}));
+      const s=sideScore(dims,"what_i_want");role.fit=s.low;role.fitLabel=s.low>=75?"STRONG_PASS":s.low>=55?"PASS":s.low>45?"SOFT_FAIL":"HARD_FAIL";
+      role.note=String(x.note||"").slice(0,300);role.detail=jobDims.map((d,k)=>({name:d.name,score:normScore(x.scores?.["j"+(k+1)])||"SOFT_FAIL"}));
+    }
+    R.scoredAt=now();R.rubricVersion=S.rubric.version;S.roles.set(id,{id,...R});await Store.set("roles/"+id,R);done("Roles scored.");refreshOpen();
+  }catch(e){const m=aiError(e);done(m||"Stopped.");}finally{S.stop=null;}
+}
+
+async function bulk(){
+  if(!S.rubric){toast("Build your rubric first, under Rubric.");return;}
+  const todo=[...S.companies.values()].filter(c=>!["archive","rejected"].includes(c.stage)&&(!S.evals.get(c.id)||S.evals.get(c.id).rubricVersion!==S.rubric.version));
+  if(!todo.length){toast("Everything on your board is scored against your current rubric.");return;}
+  const ctl=new AbortController();S.stop=ctl;let n=0;
+  for(const c of todo){if(ctl.signal.aborted)break;n++;
+    busy(`${n} of ${todo.length}: ${c.name}`);
+    const ok=await evaluate(c.id,{signal:ctl.signal});if(!ok&&ctl.signal.aborted)break;
+    if(!ok)break;}
+  S.stop=null;if(!ctl.signal.aborted)done(`Scored ${n} companies.`);
+}
+
+// ---------- rubric ----------
+function validDims(arr,side){
+  return(Array.isArray(arr)?arr:[]).filter(d=>d&&d.name&&d.rungs&&SCORES.every(k=>d.rungs[k])).map(d=>({
+    id:d.id&&d.id!=="new"?String(d.id):uid(),name:String(d.name).slice(0,120),side:side||(d.side==="what_they_want"?"what_they_want":"what_i_want"),
+    tier:[1,2,3].includes(Number(d.tier))?Number(d.tier):2,scope:d.scope==="job"?"job":"company",
+    rungs:Object.fromEntries(SCORES.map(k=>[k,String(d.rungs[k]).slice(0,400)])),evidence:String(d.evidence||"").slice(0,600),
+    sourceWantRanks:Array.isArray(d.sourceWantRanks)?d.sourceWantRanks.map(Number).filter(Number.isFinite):undefined}));
+}
+async function saveRubric(r,note){
+  const prev=S.rubric;
+  const version=(prev?.version||0)+1;
+  const next={version,hints:r.hints,dimensions:r.dimensions,note:note||"",createdAt:now()};
+  if(prev){const v={...prev};S.versions.unshift(v);await Store.set("rubric_versions/v"+prev.version,v);
+    for(const old of S.versions.slice(20)){S.versions=S.versions.filter(x=>x!==old);Store.del("rubric_versions/v"+old.version);}}
+  S.rubric=next;await Store.set("config/rubric",next);
+}
+async function generateRubric(){
+  const p=S.profile;
+  if(!p.wants.length||!p.powers.length){toast("Add at least one want and one superpower under What I want first.");location.hash="#profile";return;}
+  const ctl=new AbortController();S.stop=ctl;busy("Building your rubric. This takes about a minute.");$("genRubric").disabled=true;
+  try{
+    const[h,a,b]=await Promise.all([AI.json(promptHints(),{signal:ctl.signal}),AI.json(promptWhatIWant(),{signal:ctl.signal}),AI.json(promptWhatTheyWant(),{signal:ctl.signal})]);
+    const dims=[...validDims(a?.dimensions,"what_i_want"),...validDims(b?.dimensions,"what_they_want")];
+    if(!dims.length)throw{code:"invalid_json"};
+    await saveRubric({hints:(Array.isArray(h?.hints)?h.hints:[]).map(String).slice(0,10),dimensions:dims},S.rubric?"Rebuilt from your lists.":"First version.");
+    done("Your rubric is ready.");renderRubric();renderBoard();
+  }catch(e){const m=aiError(e);done(m||"Stopped.");}finally{S.stop=null;$("genRubric").disabled=false;}
+}
+async function reviseRubric(){
+  const note=$("reviseText").value.trim();if(!note||!S.rubric)return;
+  const ctl=new AbortController();S.stop=ctl;busy("Updating your rubric.");$("reviseBtn").disabled=true;
+  try{
+    const r=await AI.json(promptRevise(note),{signal:ctl.signal});
+    const dims=validDims(r?.dimensions);if(!dims.length)throw{code:"invalid_json"};
+    await saveRubric({hints:(Array.isArray(r.hints)?r.hints:S.rubric.hints).map(String).slice(0,10),dimensions:dims},String(r.changeNote||note).slice(0,300));
+    $("reviseText").value="";done("Rubric updated. Companies scored on the old version are marked.");renderRubric();renderBoard();
+  }catch(e){const m=aiError(e);done(m||"Stopped.");}finally{S.stop=null;$("reviseBtn").disabled=false;}
+}
+
+// ---------- render: board ----------
+// ---------- LinkedIn connections ----------
+// Parsing and matching are ported from hosted Stillness
+// (src/lib/connections/parse.ts and match.ts), so the same file gives the
+// same matches. Connections are saved in parts, each well under one
+// document's 256 KiB limit, as rows of [first, last, company, position, url].
+function parseCSVLine(line){const out=[];let cur="",inQ=false;
+  for(let i=0;i<line.length;i++){const c=line[i];if(c==='"')inQ=!inQ;else if(c===","&&!inQ){out.push(cur.trim());cur="";}else cur+=c;}
+  out.push(cur.trim());return out;}
+function parseConnectionsCsv(text){
+  const lines=String(text||"").split("\n");const h=lines.findIndex(l=>/first.name/i.test(l));if(h<0)return[];
+  const hs=lines[h].split(",").map(x=>x.trim().replace(/^"|"$/g,"").toLowerCase());
+  const fi=hs.findIndex(x=>x.includes("first")),li=hs.findIndex(x=>x.includes("last")),ci=hs.findIndex(x=>x.includes("company")),
+    pi=hs.findIndex(x=>x.includes("position")),ui=hs.findIndex(x=>x==="url"||x.includes("profile url")||x.includes("linkedin url"));
+  if(fi<0||li<0)return[];const out=[],un=v=>(v||"").replace(/^"|"$/g,"");
+  for(let i=h+1;i<lines.length;i++){const r=parseCSVLine(lines[i]);if(r.length<2)continue;
+    const c={firstName:un(r[fi]),lastName:un(r[li]),company:ci>=0?un(r[ci]):"",position:pi>=0?un(r[pi]):"",url:ui>=0?un(r[ui]):""};
+    if(c.firstName||c.lastName)out.push(c);}
+  return out;}
+const CONN={list:[],index:[],meta:null,PART:150000};
+function buildConnIndex(){CONN.index=[];for(const c of CONN.list){const co=(c.company||"").toLowerCase().trim();if(co)CONN.index.push({c,co});}}
+// Exact: same name once lowercased and trimmed. Fuzzy: one name holds the
+// other, when the LinkedIn name is longer than 3 characters.
+function connectionsFor(name){const n=String(name||"").toLowerCase().trim();if(!n||!CONN.index.length)return[];const out=[];
+  for(const{c,co}of CONN.index){if(co===n){out.push({c,exact:true});continue;}if(co.length>3&&(co.includes(n)||n.includes(co)))out.push({c,exact:false});}
+  return out;}
+const connName=c=>[c.firstName,c.lastName].filter(Boolean).join(" ")||"(no name)";
+function connRowsFromDocs(parts){return parts.sort((a,b)=>Number(String(a.id).slice(1))-Number(String(b.id).slice(1)))
+  .flatMap(p=>(Array.isArray(p.rows)?p.rows:[]).map(r=>({firstName:r[0]||"",lastName:r[1]||"",company:r[2]||"",position:r[3]||"",url:r[4]||""})));}
+async function saveConnections(list){
+  const parts=[];let cur=[],size=0;
+  for(const c of list){const row=[c.firstName,c.lastName,c.company,c.position,c.url].map(v=>String(v||"").slice(0,300));const n=JSON.stringify(row).length+1;
+    if(size+n>CONN.PART&&cur.length){parts.push(cur);cur=[];size=0;}cur.push(row);size+=n;}
+  if(cur.length)parts.push(cur);
+  const before=CONN.meta?.parts||0;
+  for(let i=0;i<parts.length;i++)await Store.set("connections/p"+i,{rows:parts[i]});
+  for(let i=parts.length;i<before;i++)await Store.del("connections/p"+i);
+  CONN.meta={count:list.length,parts:parts.length,importedAt:now()};await Store.set("config/connections",CONN.meta);
+  CONN.list=list;buildConnIndex();}
+async function clearConnections(){for(let i=0;i<(CONN.meta?.parts||0);i++)await Store.del("connections/p"+i);
+  await Store.del("config/connections");CONN.meta=null;CONN.list=[];buildConnIndex();}
+async function importConnections(text){
+  const list=parseConnectionsCsv(text);
+  if(!list.length){toast("Couldn't find any connections in that file. Make sure it's the LinkedIn Connections.csv export.");return;}
+  busy("Saving your connections.");try{await saveConnections(list);done(`Imported ${list.length.toLocaleString()} connections.`);}
+  catch(e){done("Couldn't save your connections just now. Try again.");}
+  renderConnections();renderBoard();}
+function renderConnections(){
+  const m=CONN.meta,n=CONN.list.length;
+  $("connBox").innerHTML=`<p class="muted">${n?`${n.toLocaleString()} connections${m?.importedAt?`, last imported ${esc(ago(m.importedAt))}`:""}.`:"No connections loaded yet."}</p>
+  <div class="row"><button type="button" class="small primary" id="connPick">${n?"Replace CSV":"Upload CSV"}</button>${n?`<button type="button" class="small" id="connClear">Clear</button>`:""}</div>
+  ${n?`<ul class="list" style="margin-top:10px">${CONN.list.slice(0,50).map(c=>`<li><span>${safeUrl(c.url)?link(c.url,connName(c)):esc(connName(c))}</span><span class="muted">${esc([c.position,c.company].filter(Boolean).join(", ")||"")}</span></li>`).join("")}</ul>${n>50?`<p class="muted">Showing the first 50 of ${n.toLocaleString()}.</p>`:""}`:""}`;
+  $("connPick").onclick=()=>$("connFile").click();
+  const cl=$("connClear");if(cl)cl.onclick=async()=>{if(!cl.dataset.confirm){cl.dataset.confirm="1";cl.textContent=`Tap again to remove all ${n.toLocaleString()}`;return;}
+    busy("Removing your connections.");await clearConnections();done("Connections removed.");renderConnections();renderBoard();};
+}
+$("connFile").addEventListener("change",async e=>{const f=e.target.files?.[0];e.target.value="";if(!f)return;
+  if(f.size>5*1024*1024){toast("That file is over 5 MB, which is too large for now.");return;}
+  let text="";try{text=await f.text();}catch{toast("Couldn't read that file. Try pasting its contents instead.");return;}
+  await importConnections(text);});
+$("connPasteBtn").onclick=async()=>{const t=$("connPaste").value;if(!t.trim()){toast("Paste the contents of Connections.csv first.");return;}
+  if(t.length>5*1024*1024){toast("That's over 5 MB, which is too large for now.");return;}await importConnections(t);$("connPaste").value="";};
+function knownHtml(name){const ms=connectionsFor(name);if(!ms.length)return"";
+  return`<div class="section"><h3>People you know there</h3><ul class="list">${ms.slice(0,30).map(({c,exact})=>`<li><span>${safeUrl(c.url)?link(c.url,connName(c)):esc(connName(c))}</span><span class="muted">${esc(c.position||"")}${exact?"":`${c.position?" · ":""}listed at ${esc(c.company)}`}</span></li>`).join("")}</ul>${ms.length>30?`<p class="muted">And ${ms.length-30} more.</p>`:""}</div>`;}
+const knownCount=name=>{const k=connectionsFor(name).length;return k?` · you know ${k} ${k===1?"person":"people"}`:"";};
+
+function renderBoard(){
+  const cs=[...S.companies.values()];
+  $("boardCount").textContent=cs.length?`${cs.length} compan${cs.length===1?"y":"ies"}`:"";
+  if(!cs.length){$("board").innerHTML=`<div class="empty" style="grid-column:1/-1">${S.rubric?"Add your first company above.":`Start with <a href="#profile">What I want</a>, build your <a href="#rubric">rubric</a>, then add companies here.`}</div>`;return;}
+  $("board").innerHTML=STAGES.map(([k,l])=>{
+    const list=cs.filter(c=>(c.stage||"backlog")===k).sort((a,b)=>String(b.lastActivityAt).localeCompare(String(a.lastActivityAt)));
+    if(!list.length&&(k==="rejected"||k==="archive"))return"";
+    return`<div class="col"><h3>${esc(l)}<small>${list.length}</small></h3>${list.map(cardHtml).join("")}</div>`;}).join("");
+}
+function cardHtml(c){
+  const e=S.evals.get(c.id),d=S.dossiers.get(c.id);
+  const stale=e&&S.rubric&&e.rubricVersion!==S.rubric.version;
+  const rc=SB.summary.get(c.id)?.roleCount;
+  const state=c.linksStatus==="looking"?"Finding links…":e?`${e.whatIWant.low}–${e.whatIWant.high} want · ${e.whatTheyWant.low}–${e.whatTheyWant.high} need`:d?"Researched, not scored":"Not researched yet";
+  return`<button class="card" type="button" data-open="${esc(c.id)}"><div class="row" style="justify-content:space-between"><span class="name">${esc(c.name)}</span>${e?`<span class="pill ${vClass(e.verdict)}">${esc(e.verdict)}</span>`:""}</div>
+  <div class="meta">${esc(state)}${rc?` · ${rc} open role${rc===1?"":"s"}`:""}${esc(knownCount(c.name))}${stale?` · <span class="pill stale">rubric changed</span>`:""}</div></button>`;
+}
+$("board").addEventListener("click",e=>{const b=e.target.closest("[data-open]");if(b)openCompany(b.dataset.open);});
+
+// ---------- render: company drawer ----------
+function openCompany(id){S.open=id;if(SB.ok&&!SB.live.has(id)&&SB.summary.get(id)?.roleCount)SB.rolesFor(id).then(refreshOpen).catch(()=>{});$("drawer").classList.add("open");$("drawer").setAttribute("aria-hidden","false");renderCompany();$("panel").focus?.();}
+function closeCompany(){S.open=null;$("drawer").classList.remove("open");$("drawer").setAttribute("aria-hidden","true");}
+function refreshOpen(){if(S.open)renderCompany();}
+$("scrim").addEventListener("click",closeCompany);
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&S.open)closeCompany();});
+
+function rangeBar(label,s){
+  const color=s.low>=55?"var(--soft-fg)":s.high<=45?"var(--hfail-fg)":"var(--brand)";
+  return`<div class="bar"><span>${esc(label)}</span><div class="track"><div class="mid"></div><div class="range" style="left:${s.low}%;width:${Math.max(2,s.high-s.low)}%;background:${color}"></div></div><span>${s.low===s.high?s.low:`${s.low}–${s.high}`}</span></div>`;
+}
+function renderCompany(){
+  const c=S.companies.get(S.open);if(!c){closeCompany();return;}
+  const e=S.evals.get(c.id),d=S.dossiers.get(c.id),R=rolesView(c.id);
+  const stale=e&&S.rubric&&e.rubricVersion!==S.rubric.version;
+  const linkRow=[["Website",c.website],["LinkedIn",c.linkedin],["Careers",c.careers],["Job board",c.ats]].map(([l,u])=>u?link(u,l):"").filter(Boolean).join(" · ");
+  const dimsHtml=e?["what_i_want","what_they_want"].map(side=>{
+    const list=e.dimensions.filter(x=>x.side===side).sort((a,b)=>a.tier-b.tier);
+    return`<h3 style="margin-top:14px">${side==="what_i_want"?"What you want that they have":"What they need that you have"}</h3>`+list.map(x=>`<div class="dim"><div class="head"><span><b>${esc(x.name)}</b> <span class="muted">Tier ${x.tier}</span></span><span><span class="pill s-${x.score}">${SCORE_LABEL[x.score]}</span>${x.confidence==="low"?` <span class="pill">unsure</span>`:""}</span></div><div class="why">${esc(x.reasoning)}</div></div>`).join("");}).join(""):"";
+  $("panel").innerHTML=`
+  <div class="row" style="justify-content:space-between"><h2 id="dTitle">${esc(c.name)}</h2><button class="ghost" id="closeD" type="button" aria-label="Close">Close</button></div>
+  <p class="muted">${linkRow||(c.linksStatus==="looking"?"Finding links…":"No links yet.")}${c.linksNote?`<br>${esc(c.linksNote)}`:""}</p>${knownHtml(c.name)}
+  <div class="row"><label for="stageSel" style="margin:0">Stage</label><select id="stageSel" style="width:auto">${STAGES.map(([k,l])=>`<option value="${k}"${(c.stage||"backlog")===k?" selected":""}>${esc(l)}</option>`).join("")}</select>
+  <button class="primary" id="evalBtn" type="button">${e?"Score again":"Research and score"}</button><button id="researchBtn" type="button">${d?"Research again":"Research only"}</button></div>
+  <div class="section"><h3>Fit</h3>${e?`<div class="row"><span class="pill ${vClass(e.verdict)}" style="font-size:15px">${esc(e.verdict)}</span><span class="muted">Scored ${esc(ago(e.scoredAt))}</span>${stale?`<span class="pill stale">Scored on an older rubric</span>`:""}</div>
+    <div class="bars">${rangeBar("What you want",e.whatIWant)}${rangeBar("What they need",e.whatTheyWant)}</div>
+    ${e.summary?`<p>${esc(e.summary)}</p>`:""}${e.keyFlags.length?`<ul>${e.keyFlags.map(f=>`<li>${esc(f)}</li>`).join("")}</ul>`:""}
+    ${e.questions.length?`<h3 style="margin-top:12px">Worth finding out</h3>${e.questions.map(q=>`<p><b>${esc(q.question)}</b>${q.name?` <span class="muted">(${esc(q.name)})</span>`:""}<br><span class="muted">${esc(q.why)}</span></p>`).join("")}`:""}
+    ${dimsHtml}`:`<p class="muted">${S.rubric?"Not scored yet.":"Build your rubric to score companies."}</p>`}</div>
+  <div class="section roles"><div class="row" style="justify-content:space-between"><h3>Open roles</h3><span class="row">${SB.ok?`<button class="small" id="runReadersD" type="button">Read job board now</button>`:""}<button class="small" id="rolesBtn" type="button">Search the web</button>${R&&R.roles.length?`<button class="small" id="scoreRolesBtn" type="button">Score roles</button>`:""}</span></div>
+    ${R?`<p class="muted">${R.total??R.roles.length} found ${esc(ago(R.fetchedAt))}${S.profile.roleKeywords?`, ${R.roles.filter(roleMatches).length} match the titles you're looking for,`:""} through ${esc(R.source||"web search")}${R.vendor?` (${esc(R.vendor)})`:""}.${R.status==="no_board"?" The readers couldn't find a job board for this company, so add its job board link below or search the web.":R.status==="unsupported"?" The readers don't support this job board yet, so search the web instead.":R.status==="error"?" The job board couldn't be read on the last run.":""}${R.readerStatus&&R.source==="web search"?" The readers couldn't read this company's job board, so these came from web search.":""}</p><ul class="list">${R.roles.filter(roleMatches).sort((a,b)=>(b.fit??-1)-(a.fit??-1)).slice(0,60).map(r=>`<li><div class="row" style="justify-content:space-between"><span>${r.url?link(r.url,r.title):esc(r.title)}</span>${r.fitLabel?`<span class="pill s-${r.fitLabel}">${SCORE_LABEL[r.fitLabel]}</span>`:""}</div><div class="muted">${esc([r.location,r.team,r.salary].filter(Boolean).join(" · "))}</div>${r.note?`<div class="muted">${esc(r.note)}</div>`:""}</li>`).join("")}</ul>`:`<p class="muted">${SB.ok?(c.ats?"The job board readers haven't reached this company yet.":"The readers will look for this company's job board by name, or you can add its job board link below."):SB.err?esc(SB.err):"Not checked yet."}</p>`}</div>
+  <div class="section"><h3>Notes</h3><textarea id="notes" placeholder="What you've heard, who you know there, what to ask">${esc(c.notes||"")}</textarea><div class="row" style="margin-top:8px"><button class="small" id="saveNotes" type="button">Save notes</button></div>
+    <label for="linkWeb">Website</label><input id="linkWeb" value="${esc(c.website||"")}"><label for="linkAts">Job board</label><input id="linkAts" value="${esc(c.ats||"")}">
+    <div class="row" style="margin-top:8px"><button class="small" id="saveLinks" type="button">Save links</button><button class="small" id="findLinksBtn" type="button">Find links again</button></div></div>
+  <div class="section dossier"><h3>Research</h3>${d?`<p class="muted">Researched ${esc(ago(d.researchedAt))}.</p>${DOSSIER_FIELDS.map(([k,l])=>d[k]?`<details><summary>${esc(l)}</summary><p>${esc(d[k])}</p></details>`:"").join("")}${d.sources?.length?`<details><summary>Sources</summary><div class="sources">${d.sources.map(s=>link(s.url,s.title||s.url)).join("")}</div></details>`:""}`:`<p class="muted">No research yet.</p>`}</div>
+  <div class="row"><button class="small" id="delBtn" type="button">Remove from board</button></div>`;
+  $("closeD").onclick=closeCompany;
+  $("stageSel").onchange=async ev=>{const v=ev.target.value;if(v==="archive"&&!c.archiveReason){c.archiveReason="";}c.stage=v;c.lastActivityAt=now();await saveCompany(c);renderBoard();};
+  $("evalBtn").onclick=async()=>{const ctl=new AbortController();S.stop=ctl;await evaluate(c.id,{signal:ctl.signal});S.stop=null;};
+  $("researchBtn").onclick=async()=>{const ctl=new AbortController();S.stop=ctl;await research(c.id,{signal:ctl.signal,force:true});S.stop=null;};
+  $("rolesBtn").onclick=async()=>{const ctl=new AbortController();S.stop=ctl;await findRoles(c.id,{signal:ctl.signal});S.stop=null;};
+  if($("runReadersD"))$("runReadersD").onclick=()=>runReadersNow(c.id);
+  if($("scoreRolesBtn"))$("scoreRolesBtn").onclick=()=>scoreRoles(c.id);
+  $("saveNotes").onclick=async()=>{c.notes=$("notes").value.slice(0,20000);c.lastActivityAt=now();await saveCompany(c);toast("Notes saved.");};
+  $("saveLinks").onclick=async()=>{const w=$("linkWeb").value.trim(),a=$("linkAts").value.trim();c.website=w?safeUrl(w.includes("://")?w:"https://"+w):"";c.ats=a?safeUrl(a.includes("://")?a:"https://"+a):"";await saveCompany(c);toast("Links saved.");renderCompany();};
+  $("findLinksBtn").onclick=()=>findLinks(c.id);
+  $("delBtn").onclick=async()=>{if(!$("delBtn").dataset.confirm){$("delBtn").dataset.confirm="1";$("delBtn").textContent="Tap again to remove it and its research";return;}
+    S.companies.delete(c.id);S.evals.delete(c.id);S.dossiers.delete(c.id);S.roles.delete(c.id);
+    await Promise.all(["companies","evals","dossiers","roles"].map(k=>Store.del(k+"/"+c.id)));SB.scheduleSync();closeCompany();renderBoard();toast(`${c.name} removed.`);};
+}
+
+// ---------- render: rubric ----------
+function renderRubric(){
+  const r=S.rubric;
+  $("genRubric").textContent=r?"Rebuild from my lists":"Build my rubric";
+  $("reviseBox").classList.toggle("hide",!r);
+  $("rubricMeta").textContent=r?`Version ${r.version} · ${ago(r.createdAt)}${r.note?` · ${r.note}`:""}`:"";
+  if(!r){$("rubricBody").innerHTML=`<div class="empty">No rubric yet. Fill in <a href="#profile">What I want</a>, then build it.</div>`;}
+  else{
+    $("rubricBody").innerHTML=(r.hints?.length?`<div class="section"><h3>What Claude looks for when researching</h3><ul>${r.hints.map(h=>`<li>${esc(h)}</li>`).join("")}</ul></div>`:"")+
+    ["what_i_want","what_they_want"].map(side=>`<div class="section"><h2>${side==="what_i_want"?"What I want that they have":"What they want that I have"}</h2>${r.dimensions.filter(d=>d.side===side).sort((a,b)=>a.tier-b.tier).map(d=>`<div class="dim"><div class="head"><b>${esc(d.name)}</b><span class="muted">Tier ${d.tier} · ${d.scope==="job"?"judged per role":"judged per company"}</span></div>
+      <div class="rungs">${SCORES.map(k=>`<div class="rung s-${k}"><b>${SCORE_LABEL[k]}</b>${esc(d.rungs[k])}</div>`).join("")}</div>${d.evidence?`<div class="why">Evidence: ${esc(d.evidence)}</div>`:""}</div>`).join("")||`<p class="muted">None.</p>`}</div>`).join("");
+  }
+  $("versions").innerHTML=S.versions.length?S.versions.map(v=>`<li><span class="txt">Version ${v.version} · ${esc(ago(v.createdAt))}${v.note?` · ${esc(v.note)}`:""}</span><button class="small" type="button" data-restore="${v.version}">Restore</button></li>`).join(""):`<li class="muted">None yet.</li>`;
+}
+$("versions").addEventListener("click",async e=>{const b=e.target.closest("[data-restore]");if(!b)return;const v=S.versions.find(x=>x.version===Number(b.dataset.restore));if(!v)return;
+  await saveRubric({hints:v.hints,dimensions:v.dimensions},`Restored version ${v.version}.`);renderRubric();renderBoard();toast(`Restored version ${v.version}.`);});
+$("genRubric").addEventListener("click",generateRubric);
+$("reviseBtn").addEventListener("click",reviseRubric);
+
+// ---------- render: profile ----------
+function renderProfile(){
+  const p=S.profile;$("braindump").value=p.braindump||"";$("domTitle").value=p.domain?.title||"";$("domText").value=p.domain?.text||"";$("resume").value=p.resume||"";$("roleKw").value=p.roleKeywords||"";
+  const li=(arr,kind,txt)=>arr.length?arr.map((x,i)=>`<li><span class="txt">${txt(x,i)}</span>${kind==="wants"?`<button class="small ghost" type="button" data-up="${i}" aria-label="Move up">↑</button>`:""}<button class="small ghost" type="button" data-del="${kind}:${i}" aria-label="Remove">✕</button></li>`).join(""):`<li class="muted">None yet.</li>`;
+  $("wants").innerHTML=li(p.wants,"wants",(x,i)=>`${i+1}. ${esc(x.text)}`);
+  $("donts").innerHTML=li(p.donts,"donts",x=>esc(x.text));
+  $("powers").innerHTML=li(p.powers,"powers",x=>`<b>${esc(x.title)}</b> — ${esc(x.text)}`);
+}
+document.addEventListener("click",async e=>{
+  const up=e.target.closest("[data-up]");if(up){const i=Number(up.dataset.up);if(i>0){const w=S.profile.wants;[w[i-1],w[i]]=[w[i],w[i-1]];await saveProfile();renderProfile();}return;}
+  const del=e.target.closest("[data-del]");if(del){const[k,i]=del.dataset.del.split(":");S.profile[k].splice(Number(i),1);await saveProfile();renderProfile();}
+});
+const addTo=(k,obj)=>{S.profile[k].push({id:uid(),...obj});saveProfile();renderProfile();};
+$("addWant").onclick=()=>{const v=$("newWant").value.trim();if(v){addTo("wants",{text:v});$("newWant").value="";}};
+$("addDont").onclick=()=>{const v=$("newDont").value.trim();if(v){addTo("donts",{text:v});$("newDont").value="";}};
+$("addPower").onclick=()=>{const t=$("newPowerTitle").value.trim(),x=$("newPowerText").value.trim();if(t){addTo("powers",{title:t,text:x});$("newPowerTitle").value="";$("newPowerText").value="";}};
+$("saveDump").onclick=async()=>{S.profile.braindump=$("braindump").value;await saveProfile();toast("Saved.");};
+$("saveProfile").onclick=async()=>{S.profile.domain={title:$("domTitle").value.trim(),text:$("domText").value.trim()};S.profile.resume=$("resume").value.slice(0,40000);S.profile.roleKeywords=$("roleKw").value.slice(0,300);SB.live.clear();await saveProfile();toast("Saved.");};
+$("draftBtn").onclick=async()=>{
+  const dump=$("braindump").value.trim();if(dump.length<40){toast("Write a little more first, a few sentences at least.");return;}
+  S.profile.braindump=dump;const ctl=new AbortController();S.stop=ctl;busy("Drafting your lists.");$("draftBtn").disabled=true;
+  try{const r=await AI.json(promptDraftLists(dump),{signal:ctl.signal});
+    const p=S.profile;const has=p.wants.length||p.powers.length;
+    const wants=(r.wants||[]).map(t=>({id:uid(),text:String(t).slice(0,300)})),donts=(r.donts||[]).map(t=>({id:uid(),text:String(t).slice(0,300)})),powers=(r.powers||[]).filter(x=>x&&x.title).map(x=>({id:uid(),title:String(x.title).slice(0,100),text:String(x.text||"").slice(0,600)}));
+    if(has){p.wants.push(...wants.filter(w=>!p.wants.some(o=>o.text.toLowerCase()===w.text.toLowerCase())));p.donts.push(...donts.filter(w=>!p.donts.some(o=>o.text.toLowerCase()===w.text.toLowerCase())));p.powers.push(...powers.filter(w=>!p.powers.some(o=>o.title.toLowerCase()===w.title.toLowerCase())));}
+    else{p.wants=wants;p.donts=donts;p.powers=powers;}
+    if(r.domain&&!p.domain?.title)p.domain={title:String(r.domain.title||"").slice(0,100),text:String(r.domain.text||"").slice(0,600)};
+    await saveProfile();renderProfile();done(has?"Added what was new to your lists.":"Drafted. Change anything that's off, then build your rubric.");
+  }catch(e){const m=aiError(e);done(m||"Stopped.");}finally{S.stop=null;$("draftBtn").disabled=false;}
+};
+
+// ---------- render: suggestions ----------
+function renderSuggest(){
+  const s=S.suggestions;$("suggestMeta").textContent=s.at?`Last asked ${ago(s.at)}`:"";
+  const items=(s.items||[]).filter(x=>!x.state);
+  $("suggList").innerHTML=items.length?items.map((x,i)=>`<div class="item"><div style="flex:1 1 300px"><b>${esc(x.name)}</b> ${x.website?link(x.website,domainOf(x.website)):""}<div class="muted">${esc(x.why)}</div>${connectionsFor(x.name).length?`<div class="muted">${esc(knownCount(x.name).slice(3).replace(/^y/,"Y"))}.</div>`:""}</div><div class="row"><button class="small primary" type="button" data-acc="${i}">Add to board</button><button class="small" type="button" data-dis="${i}">Not for me</button></div></div>`).join(""):`<div class="empty">${S.rubric?"Ask for suggestions to see some here.":"Build your rubric first, so suggestions match what you want."}</div>`;
+}
+$("suggList").addEventListener("click",async e=>{
+  const a=e.target.closest("[data-acc]"),d=e.target.closest("[data-dis]");if(!a&&!d)return;
+  const items=S.suggestions.items.filter(x=>!x.state);const x=items[Number((a||d).dataset[a?"acc":"dis"])];if(!x)return;
+  if(a){x.state="accepted";await addCompany(x.name,x.website);}else{x.state="dismissed";S.suggestions.dismissed=[...(S.suggestions.dismissed||[]),x.name].slice(-200);}
+  await Store.set("config/suggestions",S.suggestions);renderSuggest();
+});
+$("suggestBtn").onclick=async()=>{
+  if(!S.rubric){toast("Build your rubric first.");return;}
+  const ctl=new AbortController();S.stop=ctl;busy("Looking for companies that fit. This can take a minute or two.");$("suggestBtn").disabled=true;
+  try{const r=await AI.json(promptSuggest(),{web:true,signal:ctl.signal});
+    const have=new Set([...S.companies.values()].map(c=>c.name.toLowerCase()));
+    const fresh=(Array.isArray(r.suggestions)?r.suggestions:[]).filter(x=>x&&x.name&&!have.has(String(x.name).toLowerCase())).map(x=>({name:String(x.name).slice(0,120),website:safeUrl(x.website),why:String(x.why||"").slice(0,400)}));
+    S.suggestions={...S.suggestions,items:[...fresh,...(S.suggestions.items||[]).filter(x=>x.state)].slice(0,60),at:now()};
+    await Store.set("config/suggestions",S.suggestions);renderSuggest();done(`${fresh.length} suggestions.`);
+  }catch(e){const m=aiError(e);done(m||"Stopped.");}finally{S.stop=null;$("suggestBtn").disabled=false;}
+};
+
+// ---------- data ----------
+function snapshot(){return{format:"stillness-job-search",version:1,exportedAt:now(),profile:S.profile,rubric:S.rubric,versions:S.versions,
+  companies:[...S.companies.values()],dossiers:[...S.dossiers.values()],evals:[...S.evals.values()],roles:[...S.roles.values()],suggestions:S.suggestions,connections:CONN.list};}
+$("exportBtn").onclick=async()=>{const t=JSON.stringify(snapshot());try{await navigator.clipboard.writeText(t);$("exportMeta").textContent=`Copied (${Math.round(t.length/1024)} KB). Paste it somewhere safe.`;}catch{$("importText").value=t;$("exportMeta").textContent="Couldn't copy automatically. The backup is in the box below: select it and copy.";}};
+$("importBtn").onclick=async()=>{
+  let d;try{d=JSON.parse($("importText").value);}catch{toast("That isn't a Stillness backup.");return;}
+  if(d?.format!=="stillness-job-search"){toast("That isn't a Stillness backup.");return;}
+  if(!$("importBtn").dataset.confirm){$("importBtn").dataset.confirm="1";$("importBtn").textContent="Tap again to replace what's here";return;}
+  $("importBtn").dataset.confirm="";$("importBtn").textContent="Restore";busy("Restoring.");
+  S.profile={...S.profile,...(d.profile||{})};await saveProfile();
+  if(d.rubric){S.rubric=d.rubric;await Store.set("config/rubric",d.rubric);}
+  for(const v of d.versions||[]){await Store.set("rubric_versions/v"+v.version,v);}S.versions=d.versions||S.versions;
+  for(const[k,map]of[["companies",S.companies],["dossiers",S.dossiers],["evals",S.evals],["roles",S.roles]]){
+    for(const x of d[k]||[]){if(!x.id)continue;map.set(x.id,x);const{id,...rest}=x;await Store.set(k+"/"+id,rest);}}
+  if(d.suggestions){S.suggestions=d.suggestions;await Store.set("config/suggestions",d.suggestions);}
+  if(Array.isArray(d.connections)&&d.connections.length)await saveConnections(d.connections.filter(c=>c&&(c.firstName||c.lastName)));
+  done("Restored.");renderAll();
+};
+async function renderConnectors(){
+  const st=SB.status,lines=[];
+  if(!SB.projectId)lines.push("Not set up yet. Ask Claude Code to follow SETUP.md in the stillness-job-search repository, then paste your Supabase project id here.");
+  else if(!SB.ok)lines.push(SB.err||"Not connected.");
+  else if(st){lines.push(st.lastRunAt?`Last run ${ago(st.lastRunAt)}. ${st.withRoles} of ${st.boards} companies have open roles${st.failing?`, and ${st.failing} job boards couldn't be read`:""}.`:"The readers haven't run yet.");
+    if(!st.scheduled)lines.push("The readers' schedule is missing. Run the setup again.");}
+  $("connStatus").innerHTML=lines.map(l=>`<p>${esc(l)}</p>`).join("")+
+    `<label for="sbProject">Supabase project id</label><div class="row"><input id="sbProject" style="flex:1" value="${esc(SB.projectId)}" placeholder="For example: abcdefghijklmnopqrst"><button type="button" class="small" id="sbSave">Save</button>${SB.ok?`<button type="button" class="small" id="runReaders">Run the readers now</button>`:""}</div>`;
+  $("sbSave").onclick=async()=>{const v=$("sbProject").value.trim();if(v&&!/^[a-z0-9]{10,40}$/.test(v)){toast("That doesn't look like a Supabase project id.");return;}
+    await Store.set("config/supabase",{projectId:v});busy("Connecting to your Supabase project.");await connectReaders();done(SB.ok?"Connected. Roles show up as the readers reach each company.":SB.err);renderConnectors();renderBoard();};
+  const b=$("runReaders");if(b)b.onclick=()=>runReadersNow(null);
+}
+
+// ---------- routing ----------
+const VIEWS=["board","rubric","profile","suggest","data"];
+function route(){
+  const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):"board";
+  for(const x of VIEWS)$("v-"+x).classList.toggle("hide",x!==v);
+  document.querySelectorAll("nav.tabs a").forEach(a=>a.toggleAttribute("aria-current",a.dataset.view===v)&&a.setAttribute("aria-current","page"));
+  if(v==="rubric")renderRubric();if(v==="profile")renderProfile();if(v==="suggest")renderSuggest();if(v==="data"){renderConnectors();renderConnections();}if(v==="board")renderBoard();
+}
+function renderAll(){route();}
+addEventListener("hashchange",route);
+$("addForm").addEventListener("submit",e=>{e.preventDefault();addCompany($("addName").value,$("addSite").value);$("addName").value="";$("addSite").value="";});
+$("bulkBtn").addEventListener("click",bulk);
+
+// ---------- boot ----------
+(async()=>{
+  route();
+  await Promise.all([Store.init(),AI.init(),MCP.init()]);
+  if(Store.local)banner("You're viewing this outside Claude, so your data stays in this browser only. Open it in Claude to keep it in your account.");
+  else if(!AI.fn)banner("Claude isn't available in this view, so research and scoring are off. Everything else works.");
+  await loadAll();renderAll();await connectReaders();renderAll();
+  window.__stillness={S,SB,CONN,parseConnectionsCsv,connectionsFor,rebuildConnIndex:buildConnIndex,sideScore,verdict,axis,promptEval,promptDossier,rubricMarkdown,ready:true};
+})();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+{
+  "name": "stillness-job-search",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node tests/readers.test.mjs && node tests/app.test.mjs",
+    "test:supabase": "node tests/supabase.test.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "jsdom": "^24.0.0",
+    "postgres": "^3.4.5"
+  }
+}

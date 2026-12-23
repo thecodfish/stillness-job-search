@@ -1,0 +1,6 @@
+# Minimal Supabase CLI config so `supabase link`, `db push` and
+# `functions deploy` work from this folder. See SETUP.md.
+project_id = "stillness-job-search"
+
+[functions.stillness-readers]
+verify_jwt = true

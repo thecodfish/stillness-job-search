@@ -1,0 +1,5 @@
+{
+  "db": { "rules": [{ "path": "", "read": "admin", "write": "admin" }] },
+  "sample": { "webSearch": true },
+  "mcp": { "servers": [{ "server": "Supabase", "tools": ["execute_sql"] }] }
+}
