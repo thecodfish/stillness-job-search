@@ -33,9 +33,12 @@ Deno.serve(async (req) => {
      order by (company_id = ${company}) desc nulls last, checked_at asc nulls first
      limit ${BATCH}`;
 
+  // Every run leaves a row, even with nothing to read, so setup and the app can
+  // tell that the readers are running before there are any companies.
+  const [run] = await sql<{ id: number }[]>`insert into stillness.runs (boards) values (${due.length}) returning id`;
+  await sql`delete from stillness.runs where started_at < now() - interval '14 days'`;
   if (due.length === 0) return Response.json({ read: 0 });
 
-  const [run] = await sql<{ id: number }[]>`insert into stillness.runs (boards) values (${due.length}) returning id`;
   let ok = 0, failed = 0, lastWorkday = 0;
 
   for (const b of due) {
@@ -67,6 +70,5 @@ Deno.serve(async (req) => {
   }
 
   await sql`update stillness.runs set ok = ${ok}, failed = ${failed} where id = ${run.id}`;
-  await sql`delete from stillness.runs where started_at < now() - interval '14 days'`;
   return Response.json({ read: due.length, ok, failed });
 });

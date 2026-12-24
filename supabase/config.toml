@@ -1,5 +1,5 @@
-# Minimal Supabase CLI config so `supabase link`, `db push` and
-# `functions deploy` work from this folder. See SETUP.md.
+# Minimal Supabase CLI config, for working on the readers. Setup doesn't use
+# the CLI: see SETUP.md.
 project_id = "stillness-job-search"
 
 [functions.stillness-readers]

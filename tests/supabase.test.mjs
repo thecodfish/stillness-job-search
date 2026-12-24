@@ -35,7 +35,8 @@ const jobs = await sql`select jobname, schedule from cron.job`;
 assert.equal(jobs.length, 1);
 assert.equal(jobs[0].schedule, "*/5 * * * *");
 
-// the app syncs its list, with the same dollar-quoting it uses
+// the app syncs its list, with the same dollar-quoting it uses (after the
+// Edge Function is loaded below and has run once with no companies)
 const tag = "sjsabc123";
 const list = [
   { id: "c1", name: "Acme", atsUrl: "https://boards.greenhouse.io/acme", website: "https://acme.example", active: true },
@@ -44,7 +45,6 @@ const list = [
   { id: "c4", name: "Archived Inc", atsUrl: "https://boards.greenhouse.io/arch", website: "", active: false },
   { id: "c5", name: "Gone Inc", atsUrl: "https://boards.greenhouse.io/gone", website: "", active: true },
 ];
-assert.equal(await one(`select stillness.sync_boards($${tag}$${JSON.stringify(list)}$${tag}$::jsonb) as n`), 5);
 
 // the Edge Function, bundled for Node with a Deno stand-in
 const dir = mkdtempSync(join(tmpdir(), "stillness-edge-"));
@@ -66,6 +66,12 @@ globalThis.fetch = async (u) => {
 await import(pathToFileURL(join(dir, "fn.mjs")).href);
 const call = async (body) => (await handler(new Request("https://x/functions/v1/stillness-readers", { method: "POST", body: body ? JSON.stringify(body) : undefined }))).json();
 
+// with no companies yet, a run still leaves a row, so setup can be checked
+assert.equal((await call()).read, 0);
+assert.equal((await sql`select boards from stillness.runs`).length, 1);
+assert.ok((await one(`select stillness.status() as s`)).lastRunAt, "an empty run counts as a run");
+
+assert.equal(await one(`select stillness.sync_boards($${tag}$${JSON.stringify(list)}$${tag}$::jsonb) as n`), 5);
 const r1 = await call();
 assert.equal(r1.read, 4, "archived companies aren't read");
 const boards = Object.fromEntries((await sql`select * from stillness.boards`).map((b) => [b.company_id, b]));

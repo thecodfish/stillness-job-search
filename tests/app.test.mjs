@@ -1,6 +1,6 @@
 // Drives app/index.html in jsdom with a stand-in for Claude's artifact
 // runtime (db, sample, mcp) and walks the whole job-search loop:
-// brain dump -> lists -> rubric -> add company -> links -> research ->
+// brain dump -> lists -> superpowers -> resume and domain -> rubric -> add company -> links -> research ->
 // fit score -> roles from the readers -> role scores -> suggestions ->
 // backup and restore, plus the outside-Claude fallback.
 //
@@ -22,7 +22,7 @@ async function until(fn, label, ms = 3000) {
 
 // ---------- fake artifact runtime ----------
 function fakeDb(store) {
-  const snap = (id, v) => ({ id, exists: v !== undefined, data: () => (v === undefined ? undefined : Object.freeze(structuredClone(v))), metadata: { fromCache: false, hasPendingWrites: false } });
+  const snap = (id, v) => ({ id, exists: v !== undefined, data: () => (v === undefined ? undefined : deepFreeze(structuredClone(v))), metadata: { fromCache: false, hasPendingWrites: false } });
   const doc = (p) => ({
     id: p.split("/").pop(), path: p,
     async get() { return snap(p.split("/").pop(), store.get(p)); },
@@ -54,7 +54,12 @@ function fakeSample(calls) {
   const json = async (prompt, opts = {}) => {
     calls.push({ prompt, opts });
     await sleep(5);
-    if (prompt.includes("free-form brain dump")) return { wants: ["Remote-first team", "Total comp over 220k", "Real product craft"], donts: ["No crypto"], powers: [{ title: "Ambiguity to a plan", text: "I turn fuzzy problems into plans." }], domain: { title: "Marketplaces", text: "Ten years of two-sided marketplaces." } };
+    if (calls.hook) await calls.hook(prompt, opts);
+    if (prompt.includes("free-form brain dump")) return { wants: ["Remote-first team", "Total comp over 220k", "Real product craft"], donts: ["No crypto"] };
+    if (prompt.includes('{"questions":["..."]}')) return { questions: ["What makes a rulebook good?"] };
+    if (prompt.includes('{"patterns":[')) return { patterns: [{ pattern: "Across these, you keep turning a mess into rules people can follow.", from: ["e1", "e2", "e99"] }, { pattern: "You keep making things for a room of people.", from: ["e3"] }, { pattern: "Made up.", from: ["nope"] }] };
+    if (prompt.includes('{"superpowers":[')) return { superpowers: [{ id: "p0", title: "Ambiguity to a plan", text: "You turn fuzzy problems into plans." }, { id: "p1", title: "Plays to the room", text: "You read a group and adjust." }, { id: "p7", title: "Never sent", text: "x" }] };
+    if (prompt.includes('"text":"...","reasoning"')) return { title: "Marketplaces", text: "Two-sided marketplaces with creators on one side.", reasoning: "Groups <b>A</b> and B were both marketplaces." };
     if (prompt.includes("`## Research Hints`")) return { hints: ["Check remote policy on the careers page", "Pull comp from postings"] };
     if (prompt.includes('"What I want that they have"')) return RUBRIC_I;
     if (prompt.includes('"What they want that I have"')) return RUBRIC_T;
@@ -104,6 +109,9 @@ function boot({ withClaude = true, store = new Map(), calls = [], mcpCalls = [],
   });
   return { dom, w: dom.window, d: dom.window.document, store, calls, mcpCalls, sb };
 }
+const type = (d, id, text) => { const el = d.getElementById(id); el.value = text; for (const k of ["input", "change"]) el.dispatchEvent(new d.defaultView.Event(k, { bubbles: true })); };
+// Claude's database hands back data that is frozen all the way down.
+const deepFreeze = (v) => { if (v && typeof v === "object") { Object.values(v).forEach(deepFreeze); Object.freeze(v); } return v; };
 const click = (d, id) => d.getElementById(id).dispatchEvent(new d.defaultView.MouseEvent("click", { bubbles: true }));
 
 // ---------- 1. full loop inside Claude ----------
@@ -115,13 +123,74 @@ const click = (d, id) => d.getElementById(id).dispatchEvent(new d.defaultView.Mo
 
   // brain dump -> lists
   w.location.hash = "#profile"; await sleep(20);
-  d.getElementById("braindump").value = "I want a remote-first team that pays well and cares about craft. I turn ambiguity into plans. No crypto.";
+  type(d, "braindump", "I want a remote-first team that pays well and cares about craft. No crypto.");
   click(d, "draftBtn");
   await until(() => S.profile.wants.length === 3, "draft lists");
-  assert.equal(S.profile.powers[0].title, "Ambiguity to a plan");
-  assert.equal(S.profile.domain.title, "Marketplaces");
+  assert.equal(S.profile.powers.length, 0, "superpowers come from what they love, not from what they want");
   assert.ok(store.get("config/profile"), "profile saved to the artifact database");
-  d.getElementById("roleKw").value = "product manager, product lead"; click(d, "saveProfile"); await sleep(20);
+
+  // things they love -> patterns -> suggested superpowers
+  type(d, "loves", "Board games\nWriting house rules");
+  click(d, "proposeBtn"); await sleep(30);
+  assert.ok(!calls.some((c) => c.prompt.includes('{"patterns":[')), "asks for at least three things first");
+  type(d, "loves", "Board games\n- Writing house rules\n\nHosting dinners\nboard games");
+  assert.equal(JSON.stringify(w.__stillness.evidenceFrom(d.getElementById("loves").value).map((e) => e.text)), JSON.stringify(["Board games", "Writing house rules", "Hosting dinners"]), "bullets, blanks and repeats are cleaned up");
+  assert.equal(w.__stillness.evidenceFrom("I love board games. I host dinners! I write rules.").length, 3, "a paragraph works too");
+  click(d, "askMe");
+  await until(() => /rulebook/.test(d.getElementById("loveQ").textContent), "follow-up question");
+  click(d, "proposeBtn");
+  await until(() => S.profile.proposals.length === 2, "suggested superpowers");
+  const find = calls.find((c) => c.prompt.includes('{"patterns":[')).prompt;
+  assert.match(find, /\[e2\] Writing house rules/);
+  assert.ok(find.startsWith(w.__stillness.STARTERS.patterns.text), "the starter prompt is what gets sent");
+  const shape = calls.find((c) => c.prompt.includes('{"superpowers":[')).prompt;
+  assert.match(shape, /\[p0\] Across these/);
+  assert.doesNotMatch(shape, /Made up/, "a pattern with no real evidence is dropped");
+  assert.equal(S.profile.proposals[0].evidence.length, 2, "made-up evidence ids are dropped");
+  assert.equal(S.profile.powers.length, 0, "nothing joins the list until they keep it");
+  d.querySelector("[data-keep]").click();
+  await until(() => S.profile.powers.length === 1, "keep");
+  d.querySelector("[data-drop]").click();
+  await until(() => S.profile.dismissedPowers.length === 1, "not me");
+  assert.equal(S.profile.powers[0].title, "Ambiguity to a plan");
+  d.querySelector("[data-pedit]").click();
+  d.getElementById("epText").value = "I turn fuzzy problems into plans.";
+  d.querySelector("[data-psave]").click();
+  await until(() => S.profile.powers[0].text.startsWith("I turn"), "edit a superpower");
+  // asking again tells Claude what's kept and what was turned down
+  click(d, "proposeBtn");
+  await until(() => calls.filter((c) => c.prompt.includes('{"superpowers":[')).length === 2 && !d.getElementById("proposeBtn").disabled, "ask again");
+  const again = calls.filter((c) => c.prompt.includes('{"patterns":['))[1].prompt;
+  assert.match(again, /- Ambiguity to a plan: I turn fuzzy problems into plans\./);
+  assert.match(again, /not me[\s\S]*- Plays to the room/);
+  assert.equal(S.profile.proposals.length, 0, "the same superpowers aren't suggested twice");
+
+  // resume file -> domain expertise
+  const file = (name, text) => ({ name, size: text.length, type: "", text: async () => text, arrayBuffer: async () => { throw new Error("unused"); } });
+  const { uploadResume } = w.__stillness;
+  await uploadResume(file("cv.doc", "x".repeat(100)));
+  assert.match(d.getElementById("resumeErr").textContent, /docx/);
+  assert.equal(S.profile.resume, "", "a file that can't be read changes nothing");
+  await uploadResume(file("cv.txt", "Product Manager, Etsy. Ran the seller side of a two-sided marketplace."));
+  assert.equal(S.profile.domain.title, "Marketplaces");
+  assert.equal(d.getElementById("domTitle").value, "Marketplaces");
+  assert.match(calls.find((c) => c.prompt.includes('"text":"...","reasoning"')).prompt, /## Résumé\nProduct Manager, Etsy/);
+  assert.match(d.getElementById("domainWhy").innerHTML, /&lt;b&gt;A/, "Claude's reasoning is never rendered as markup");
+  type(d, "domText", "My own words.");
+  await uploadResume(file("cv2.txt", "Product Manager, Etsy. Ran the seller side of a two-sided marketplace."));
+  assert.equal(S.profile.domain.text, "My own words.", "a new resume doesn't replace what they wrote");
+  assert.ok(S.profile.domainSuggestion);
+  d.getElementById("domUse").click(); await sleep(20);
+  assert.match(S.profile.domain.text, /creators/);
+
+  // typing isn't lost when another part of the page redraws
+  d.getElementById("roleKw").value = "product manager, product lead";
+  d.getElementById("roleKw").dispatchEvent(new w.Event("input", { bubbles: true }));
+  d.getElementById("newWant").value = "Fourth"; click(d, "addWant");
+  assert.equal(d.getElementById("roleKw").value, "product manager, product lead");
+  S.profile.wants.pop();
+  click(d, "saveProfile"); await sleep(20);
+  assert.equal(store.get("config/profile").roleKeywords, "product manager, product lead");
 
   // rubric: three parallel calls like Stillness
   w.location.hash = "#rubric"; await sleep(20);
@@ -152,10 +221,9 @@ const click = (d, id) => d.getElementById(id).dispatchEvent(new d.defaultView.Mo
   assert.equal(acme.ats, "https://boards.greenhouse.io/acme");
   assert.ok(calls.find((c) => c.prompt.includes("Find the official links")).opts.webSearch, "link lookup uses web search");
 
-  // research + score
+  // with a rubric in place, research and scoring follow on their own
   d.querySelector(`[data-open="${acme.id}"]`).click();
   await until(() => d.getElementById("evalBtn"), "drawer");
-  click(d, "evalBtn");
   const ev = await until(() => S.evals.get(acme.id), "eval", 4000);
   const dos = S.dossiers.get(acme.id);
   assert.equal(dos.sources.length, 1, "non-https sources are dropped");
@@ -324,5 +392,144 @@ const click = (d, id) => d.getElementById(id).dispatchEvent(new d.defaultView.Mo
   await sleep(30);
   assert.equal([...store.keys()].filter((k) => k.startsWith("connections/") || k === "config/connections").length, 0);
   console.log("app: LinkedIn connections ok");
+}
+// ---------- 4. editing after a reload ----------
+// What the database returns is read-only, so every edit to loaded data has to
+// work on a copy. (Keep did nothing after a reload when it didn't.)
+{
+  const sp = (id) => ({ id, title: "Title " + id, text: "Text " + id, reasoning: "Why", evidence: ["a"] });
+  const store = new Map([["config/profile", { braindump: "", loves: "a\nb\nc", wants: [{ id: "w1", text: "Remote" }, { id: "w2", text: "Pay" }], donts: [{ id: "n1", text: "Gambling" }], powers: [], proposals: [sp("p1"), sp("p2"), sp("p3")], dismissedPowers: [], domain: { title: "", text: "" } }]]);
+  const saved = () => store.get("config/profile");
+  const t = boot({ store });
+  const { w, d } = t;
+  await until(() => w.__stillness?.ready, "boot saved");
+  w.location.hash = "#profile"; await sleep(20);
+  d.querySelector('[data-keep="p1"]').click();
+  await until(() => saved().powers.length === 1 && saved().proposals.length === 2, "keep after a reload");
+  assert.match(d.getElementById("powers").textContent, /Title p1/);
+  d.querySelector('[data-drop="p2"]').click();
+  await until(() => saved().dismissedPowers.length === 1, "not me after a reload");
+  d.querySelector('[data-undrop="p2"]').click();
+  await until(() => saved().powers.length === 2, "keep after all");
+  d.querySelector('[data-pedit="p1"]').click();
+  d.getElementById("epTitle").value = "Mine"; d.querySelector('[data-psave="p1"]').click();
+  await until(() => saved().powers[0].title === "Mine", "edit after a reload");
+  d.querySelector('[data-up="1"]').click();
+  await until(() => saved().wants[0].text === "Pay", "reorder after a reload");
+  d.querySelector('[data-del="donts:0"]').click();
+  await until(() => saved().donts.length === 0, "remove after a reload");
+  d.getElementById("newWant").value = "Craft"; click(d, "addWant");
+  await until(() => saved().wants.length === 3, "add after a reload");
+  console.log("app: edits after a reload ok");
+}
+// ---------- 5. new companies are researched and scored on their own ----------
+{
+  const rung = { STRONG_PASS: "a", PASS: "b", SOFT_FAIL: "c", HARD_FAIL: "d" };
+  const rubric = { version: 1, createdAt: new Date().toISOString(), hints: [], dimensions: [{ id: "d1", name: "Remote", side: "what_i_want", tier: 1, scope: "company", rungs: rung, evidence: "" }, { id: "d2", name: "Craft", side: "what_they_want", tier: 1, scope: "company", rungs: rung, evidence: "" }] };
+  const add = (t, name) => { t.d.getElementById("addName").value = name; t.d.getElementById("addForm").dispatchEvent(new t.w.Event("submit", { bubbles: true, cancelable: true })); };
+  const kind = (p) => p.includes("Find the official links") ? "links" : p.includes("research dossier") ? "research" : p.includes("You are scoring how well") ? "score" : "other";
+  const cancelled = (o) => new Promise((_, no) => o.signal.addEventListener("abort", () => no({ code: "cancelled" })));
+  const byName = (t, n) => [...t.w.__stillness.S.companies.values()].find((c) => c.name === n);
+  const start = async (store, hook) => { const calls = []; calls.hook = hook; const t = boot({ store, calls }); await until(() => t.w.__stillness?.ready, "boot queue"); return t; };
+  const scored = (t, n) => { const c = byName(t, n); return c && t.store.get("evals/" + c.id); };
+
+  // without a rubric: links only
+  let t = await start(new Map());
+  add(t, "Solo"); await until(() => byName(t, "Solo")?.linksStatus === "done", "links only"); await sleep(40);
+  assert.equal(t.calls.map((c) => kind(c.prompt)).join(), "links");
+
+  // several at once: each gets all three steps, one company at a time
+  let running = 0, most = 0;
+  t = await start(new Map([["config/rubric", rubric]]), async (p) => { if (!["research", "score"].includes(kind(p))) return; most = Math.max(most, ++running); await sleep(15); running--; });
+  for (const n of ["One", "Two", "Three"]) add(t, n);
+  await until(() => /Finding links|Researching/.test(t.d.getElementById("autoText").textContent), "progress");
+  await until(() => ["One", "Two", "Three"].every((n) => scored(t, n)), "all scored");
+  await until(() => !t.w.__stillness.AUTO.ctl, "queue empties");
+  assert.equal(most, 1, "one company at a time");
+  for (const k of ["links", "research", "score"]) assert.equal(t.calls.filter((c) => kind(c.prompt) === k).length, 3, k);
+  await sleep(20);
+  assert.ok([...t.store.entries()].every(([k, v]) => !k.startsWith("companies/") || !v.auto), "nothing left in line");
+  assert.ok(t.d.getElementById("bulkBtn").classList.contains("hide"), "no leftover work to offer");
+
+  // one bad answer doesn't hold up the rest; notes being typed survive redraws
+  let release; const gate = new Promise((r) => (release = r));
+  t = await start(new Map([["config/rubric", rubric]]), async (p) => { if (kind(p) !== "research") return; await gate; if (p.includes("Bad")) throw { code: "invalid_json" }; });
+  add(t, "Bad"); add(t, "Good");
+  await until(() => byName(t, "Good") && t.d.querySelector(`[data-open="${byName(t, "Good").id}"]`), "added");
+  t.d.querySelector(`[data-open="${byName(t, "Good").id}"]`).click();
+  t.d.getElementById("notes").value = "Ask about remote";
+  release();
+  await until(() => scored(t, "Good"), "the next one still runs");
+  await until(() => !t.w.__stillness.AUTO.ctl, "done");
+  assert.equal(byName(t, "Bad").auto, "failed");
+  assert.match(t.d.getElementById("board").textContent, /Couldn't finish/);
+  assert.equal(t.d.getElementById("notes").value, "Ask about remote", "typing survives redraws");
+
+  // a usage limit stops the queue and says so
+  t = await start(new Map([["config/rubric", rubric]]), async (p) => { if (kind(p) === "research") throw { code: "rate_limited", reason: "usage_limit" }; });
+  add(t, "A"); add(t, "B");
+  await until(() => /usage limit/.test(t.d.getElementById("autoText").textContent), "limit note");
+  await sleep(40);
+  assert.equal(t.calls.filter((c) => kind(c.prompt) === "research").length, 1, "it doesn't keep trying");
+  assert.match(t.d.getElementById("bulkBtn").textContent, /score 2 more/);
+
+  // Stop, then adding another starts again
+  let block = true;
+  t = await start(new Map([["config/rubric", rubric]]), async (p, o) => { if (block && kind(p) === "research") await cancelled(o); });
+  add(t, "A"); add(t, "B");
+  await until(() => t.calls.some((c) => kind(c.prompt) === "research"), "research started");
+  block = false; click(t.d, "autoStop"); add(t, "C");
+  await until(() => scored(t, "C"), "works after Stop");
+  assert.ok(!scored(t, "A") && !scored(t, "B"), "stopped ones stay stopped");
+
+  // removed during research: it doesn't come back
+  let go; const wait = new Promise((r) => (go = r));
+  t = await start(new Map([["config/rubric", rubric]]), async (p) => { if (kind(p) === "research") await wait; });
+  add(t, "Gone"); await until(() => t.calls.some((c) => kind(c.prompt) === "research"), "research started");
+  t.d.querySelector("[data-open]").click(); click(t.d, "delBtn"); click(t.d, "delBtn"); await sleep(20);
+  go(); await until(() => !t.w.__stillness.AUTO.ctl, "queue ends"); await sleep(30);
+  assert.equal([...t.store.keys()].filter((k) => /^(companies|dossiers|evals)\//.test(k)).length, 0);
+
+  // closed halfway: the next visit finishes the work
+  t = await start(new Map([["config/rubric", rubric]]), async (p) => { if (kind(p) === "research") await new Promise(() => {}); });
+  add(t, "Later"); await until(() => t.calls.some((c) => kind(c.prompt) === "research"), "research started");
+  const t2 = await start(t.store);
+  await until(() => scored(t2, "Later"), "picked up again");
+  console.log("app: automatic research and scoring ok");
+}
+// ---------- 6. people can change the starter prompts ----------
+{
+  const t = boot({ store: new Map([["config/profile", { loves: "Chess\nMaps\nRadios", wants: [], donts: [], powers: [], proposals: [], dismissedPowers: [], domain: {} }]]) });
+  const { w, d, store, calls } = t;
+  await until(() => w.__stillness?.ready, "boot prompts");
+  const box = (win, k) => win.document.querySelector(`[data-p="${k}"]`);
+  w.location.hash = "#data"; await until(() => box(w, "patterns"), "prompt editor");
+  const { STARTERS } = w.__stillness;
+  assert.equal(box(w, "patterns").value, STARTERS.patterns.text);
+  box(w, "patterns").value = "Only look for patience. <b>";
+  box(w, "questions").value = "What do you collect?";
+  d.querySelector('[data-psaveas="patterns"]').click();
+  await until(() => store.get("config/prompts")?.patterns, "saved");
+  assert.equal(box(w, "questions").value, "What do you collect?", "saving one keeps what's typed in another");
+  d.querySelector('[data-psaveas="questions"]').click();
+  await until(() => store.get("config/prompts")?.questions, "saved questions");
+  // their version survives a reload, is what Claude gets, and keeps the app's own format
+  const t2 = boot({ store, calls });
+  await until(() => t2.w.__stillness?.ready, "reboot prompts");
+  t2.w.location.hash = "#profile"; await sleep(20);
+  assert.equal(t2.d.getElementById("loveQ").textContent, "What do you collect?");
+  click(t2.d, "proposeBtn");
+  await until(() => t2.w.__stillness.S.profile.proposals.length === 2, "suggested with their prompt");
+  const sent = calls.find((c) => c.prompt.includes('{"patterns":[')).prompt;
+  assert.ok(sent.startsWith("Only look for patience. <b>"));
+  assert.match(sent, /\[e1\] Chess/);
+  // and there's a way back
+  t2.w.location.hash = "#data"; await sleep(20);
+  t2.d.querySelector('[data-preset="patterns"]').click();
+  await until(() => !store.get("config/prompts").patterns, "reset");
+  assert.equal(box(t2.w, "patterns").value, STARTERS.patterns.text);
+  click(t2.d, "exportBtn"); await sleep(30);
+  assert.equal(JSON.parse(t2.d.getElementById("importText").value).prompts.questions, "What do you collect?", "backups carry their prompts");
+  console.log("app: editable prompts ok");
 }
 process.exit(0);
